@@ -143,7 +143,7 @@ export default function DashboardHomePage() {
                 </div>
             </CardContent>
          </Card>
-      ) : importantMessage && importantMessage.active && (
+      ) : importantMessage && importantMessage.active ? (
          <Card className="overflow-hidden">
           <CardHeader className="flex-row items-start bg-muted/50 gap-4 space-y-0 p-4">
             <div className="bg-primary/10 p-2 rounded-md">
@@ -167,7 +167,7 @@ export default function DashboardHomePage() {
              </CardContent>
           )}
         </Card>
-      )}
+      ) : null}
 
       <Alert className="bg-amber-50 border-amber-200 dark:bg-amber-950/30 dark:border-amber-800">
         <Quote className="h-5 w-5 text-amber-600 dark:text-amber-400" />
