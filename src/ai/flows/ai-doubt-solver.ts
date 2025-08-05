@@ -14,14 +14,14 @@ import {z} from 'genkit';
 const AIDoubtSolverInputSchema = z.object({
   question: z.string().optional().describe('The optional question from the student.'),
   screenshotDataUri: z.string().optional().describe(
-    "An optional screenshot of the doubt, as a data URI that must include a MIME type and use Base64 encoding. Expected format: 'data:<mimetype>;base64,<encoded_data>'."
+    "An optional screenshot of the doubt, as a data URI that must include a MIME type and use Base64 encoding. Expected format: 'data:<mimetype>;base64,<encoded_data>'"
   ),
 });
 export type AIDoubtSolverInput = z.infer<typeof AIDoubtSolverInputSchema>;
 
 const AIDoubtSolverOutputSchema = z.object({
   explanation: z.string().describe('The AI-generated explanation for the question.'),
-  wouldBenefitFromSuppliedMaterial: z.boolean().describe('Whether the supplied material would benefit the user understanding of the answer to their doubt.'),
+  wouldBenefitFromSuppliedMaterial: z.boolean().describe('Whether the supplied material would benefit the user understanding of the answer to their doubt.').default(false),
 });
 export type AIDoubtSolverOutput = z.infer<typeof AIDoubtSolverOutputSchema>;
 
@@ -33,12 +33,11 @@ const prompt = ai.definePrompt({
   name: 'aiDoubtSolverPrompt',
   input: {schema: AIDoubtSolverInputSchema},
   output: {schema: AIDoubtSolverOutputSchema},
-  prompt: `You are an expert tutor, skilled at explaining complex topics in simple terms.
-
-  A student needs help.
+  prompt: `You are an expert tutor, skilled at explaining complex topics in simple terms. A student needs help.
+  
   {{#if question}}
   They have asked the following question:
-  {{question}}
+  "{{question}}"
   {{/if}}
 
   {{#if screenshotDataUri}}
@@ -46,13 +45,13 @@ const prompt = ai.definePrompt({
   {{media url=screenshotDataUri}}
   {{/if}}
 
-  {{^if question}}
+  {{#unless question}}
   The student has not provided a question, so rely solely on the image to understand and solve their doubt. Explain the concept or problem shown in the screenshot.
-  {{/if}}
+  {{/unless}}
 
-  Generate a helpful explanation for the student. Also, determine if a provided material would benefit the student's understanding of the answer to their doubt.
-  Return a JSON object with the explanation and a boolean value for wouldBenefitFromSuppliedMaterial.
-  `,
+  Your task is to provide a clear, concise, and helpful explanation to solve the student's doubt.
+  Based on your explanation, also determine if a student would benefit from supplied material related to the topic to deepen their understanding.
+`,
 });
 
 const aiDoubtSolverFlow = ai.defineFlow(
@@ -63,6 +62,9 @@ const aiDoubtSolverFlow = ai.defineFlow(
   },
   async input => {
     const {output} = await prompt(input);
-    return output!;
+    if (!output) {
+      throw new Error("The AI model did not return a valid response.");
+    }
+    return output;
   }
 );
