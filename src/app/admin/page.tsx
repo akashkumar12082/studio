@@ -1,9 +1,10 @@
 
-
 'use client';
 
-import { useState } from "react";
-import { ShieldCheck, PlusCircle, Trash2, BookOpen, Dumbbell, BrainCircuit, Youtube, FolderPlus, FileUp, Link, Upload, Quote, History, SpellCheck, UploadCloud, Video, Megaphone, Newspaper as NewspaperIcon, Calendar as CalendarIcon, FileText } from "lucide-react";
+import { useState, useEffect, useTransition } from "react";
+import { addSubject, getSubjects, deleteSubject } from './actions';
+import { useToast } from "@/hooks/use-toast";
+import { ShieldCheck, PlusCircle, Trash2, BookOpen, Dumbbell, BrainCircuit, Youtube, FolderPlus, FileUp, Link, Upload, Quote, History, SpellCheck, UploadCloud, Video, Megaphone, Newspaper as NewspaperIcon, Calendar as CalendarIcon, FileText, Loader2 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
@@ -19,15 +20,12 @@ import { Calendar } from "@/components/ui/calendar";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
 
+interface Subject {
+  id: string;
+  name: string;
+}
 
 // This is placeholder data. In a real application, this would come from a database.
-const subjects = [
-    { name: "Maths" },
-    { name: "Reasoning" },
-    { name: "English" },
-    { name: "GK" },
-];
-
 const chapters = {
     Maths: ["Algebra", "Geometry", "Trigonometry"],
     Reasoning: ["Syllogism", "Blood Relations", "Analogy"],
@@ -50,6 +48,48 @@ const importantMessage = {
 };
 
 export default function AdminPage() {
+    const [subjects, setSubjects] = useState<Subject[]>([]);
+    const [isLoading, setIsLoading] = useState(true);
+    const [isPending, startTransition] = useTransition();
+    const { toast } = useToast();
+    const subjectFormRef = React.useRef<HTMLFormElement>(null);
+
+    useEffect(() => {
+        getSubjects().then(data => {
+            setSubjects(data);
+            setIsLoading(false);
+        });
+    }, []);
+
+    const handleAddSubject = async (formData: FormData) => {
+        startTransition(async () => {
+            const result = await addSubject(formData);
+            if (result?.error) {
+                toast({ variant: 'destructive', title: 'Error', description: result.error });
+            } else {
+                toast({ title: 'Success', description: 'Subject added successfully.' });
+                subjectFormRef.current?.reset();
+                const data = await getSubjects();
+                setSubjects(data);
+            }
+        });
+    };
+
+    const handleDeleteSubject = async (subjectId: string) => {
+        startTransition(async () => {
+            if (confirm('Are you sure you want to delete this subject?')) {
+                const result = await deleteSubject(subjectId);
+                if (result?.error) {
+                    toast({ variant: 'destructive', title: 'Error', description: result.error });
+                } else {
+                    toast({ title: 'Success', description: 'Subject deleted successfully.' });
+                    const data = await getSubjects();
+                    setSubjects(data);
+                }
+            }
+        });
+    };
+    
     const [pdfUploadType, setPdfUploadType] = useState<"file" | "url">("file");
     const [videoUploadType, setVideoUploadType] = useState<"file" | "url">("file");
     const [quizUploadType, setQuizUploadType] = useState<"file" | "url">("file");
@@ -154,6 +194,11 @@ export default function AdminPage() {
                             <CardDescription>View or remove existing subjects.</CardDescription>
                         </CardHeader>
                         <CardContent>
+                            {isLoading ? (
+                                <div className="flex justify-center items-center h-24">
+                                    <Loader2 className="h-6 w-6 animate-spin" />
+                                </div>
+                            ) : (
                              <Table>
                                 <TableHeader>
                                     <TableRow>
@@ -163,10 +208,10 @@ export default function AdminPage() {
                                 </TableHeader>
                                 <TableBody>
                                     {subjects.map(sub => (
-                                        <TableRow key={sub.name}>
+                                        <TableRow key={sub.id}>
                                             <TableCell className="font-medium">{sub.name}</TableCell>
                                             <TableCell className="text-right">
-                                                <Button variant="ghost" size="icon">
+                                                <Button variant="ghost" size="icon" onClick={() => handleDeleteSubject(sub.id)} disabled={isPending}>
                                                     <Trash2 className="h-4 w-4 text-destructive" />
                                                     <span className="sr-only">Delete</span>
                                                 </Button>
@@ -175,6 +220,7 @@ export default function AdminPage() {
                                     ))}
                                 </TableBody>
                             </Table>
+                            )}
                         </CardContent>
                     </Card>
                     <Card>
@@ -182,15 +228,17 @@ export default function AdminPage() {
                             <CardTitle>Add New Subject</CardTitle>
                             <CardDescription>Add a new subject that will be available across all sections (PDFs, Quizzes, etc.).</CardDescription>
                         </CardHeader>
-                        <CardContent className="space-y-4">
-                            <div className="space-y-2">
-                                <Label htmlFor="subject-name">Subject Name</Label>
-                                <Input id="subject-name" placeholder="e.g., General Science" />
-                            </div>
-                            <Button className="w-full">
-                                <PlusCircle className="mr-2 h-4 w-4" />
-                                Add Subject
-                            </Button>
+                        <CardContent>
+                             <form ref={subjectFormRef} action={handleAddSubject} className="space-y-4">
+                                <div className="space-y-2">
+                                    <Label htmlFor="subject-name">Subject Name</Label>
+                                    <Input id="subject-name" name="subject-name" placeholder="e.g., General Science" required />
+                                </div>
+                                <Button type="submit" className="w-full" disabled={isPending}>
+                                    {isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <PlusCircle className="mr-2 h-4 w-4" />}
+                                    Add Subject
+                                </Button>
+                            </form>
                         </CardContent>
                     </Card>
                 </div>
@@ -245,7 +293,7 @@ export default function AdminPage() {
                                     </SelectTrigger>
                                     <SelectContent>
                                         {subjects.map(subject => (
-                                            <SelectItem key={subject.name} value={subject.name.toLowerCase()}>{subject.name}</SelectItem>
+                                            <SelectItem key={subject.id} value={subject.name.toLowerCase()}>{subject.name}</SelectItem>
                                         ))}
                                     </SelectContent>
                                 </Select>
@@ -357,7 +405,7 @@ export default function AdminPage() {
                                 </SelectTrigger>
                                 <SelectContent>
                                     {subjects.map(subject => (
-                                        <SelectItem key={subject.name} value={subject.name.toLowerCase()}>{subject.name}</SelectItem>
+                                        <SelectItem key={subject.id} value={subject.name.toLowerCase()}>{subject.name}</SelectItem>
                                     ))}
                                 </SelectContent>
                             </Select>
@@ -441,7 +489,7 @@ export default function AdminPage() {
                                     </SelectTrigger>
                                     <SelectContent>
                                         {subjects.map(subject => (
-                                            <SelectItem key={subject.name} value={subject.name.toLowerCase()}>{subject.name}</SelectItem>
+                                            <SelectItem key={subject.id} value={subject.name.toLowerCase()}>{subject.name}</SelectItem>
                                         ))}
                                     </SelectContent>
                                 </Select>
@@ -517,7 +565,7 @@ export default function AdminPage() {
                                     </SelectTrigger>
                                     <SelectContent>
                                         {subjects.map(subject => (
-                                            <SelectItem key={subject.name} value={subject.name.toLowerCase()}>{subject.name}</SelectItem>
+                                            <SelectItem key={subject.id} value={subject.name.toLowerCase()}>{subject.name}</SelectItem>
                                         ))}
                                     </SelectContent>
                                 </Select>
@@ -571,7 +619,7 @@ export default function AdminPage() {
                                     </SelectTrigger>
                                     <SelectContent>
                                         {subjects.map(subject => (
-                                            <SelectItem key={subject.name} value={subject.name.toLowerCase()}>{subject.name}</SelectItem>
+                                            <SelectItem key={subject.id} value={subject.name.toLowerCase()}>{subject.name}</SelectItem>
                                         ))}
                                     </SelectContent>
                                 </Select>
@@ -628,7 +676,7 @@ export default function AdminPage() {
                                 </SelectTrigger>
                                 <SelectContent>
                                     {subjects.map(subject => (
-                                        <SelectItem key={subject.name} value={subject.name.toLowerCase()}>{subject.name}</SelectItem>
+                                        <SelectItem key={subject.id} value={subject.name.toLowerCase()}>{subject.name}</SelectItem>
                                     ))}
                                 </SelectContent>
                             </Select>
@@ -705,7 +753,7 @@ export default function AdminPage() {
                                 </SelectTrigger>
                                 <SelectContent>
                                     {subjects.map(subject => (
-                                        <SelectItem key={subject.name} value={subject.name.toLowerCase()}>{subject.name}</SelectItem>
+                                        <SelectItem key={subject.id} value={subject.name.toLowerCase()}>{subject.name}</SelectItem>
                                     ))}
                                 </SelectContent>
                             </Select>

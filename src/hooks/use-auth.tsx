@@ -3,7 +3,7 @@
 
 import { useState, useEffect, createContext, useContext, type ReactNode } from 'react';
 import { getAuth, onAuthStateChanged, signInWithPopup, GoogleAuthProvider, signOut, type User, type Auth } from 'firebase/auth';
-import firebaseApp from '@/lib/firebase';
+import { firebaseApp } from '@/lib/firebase';
 import { useRouter } from 'next/navigation';
 
 interface AuthContextType {
