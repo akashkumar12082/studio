@@ -12,6 +12,7 @@ import {
   Youtube,
 } from "lucide-react";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 const features = [
   {
@@ -21,14 +22,6 @@ const features = [
     href: "/dashboard/doubts",
     color: "text-purple-500",
     bgColor: "bg-purple-50",
-  },
-  {
-    title: "Motivational Quotes",
-    description: "Stay inspired on your journey.",
-    icon: Quote,
-    href: "/dashboard/quotes",
-    color: "text-amber-500",
-    bgColor: "bg-amber-50",
   },
   {
     title: "PDF Library",
@@ -88,6 +81,8 @@ const features = [
   },
 ];
 
+const dailyQuote = "The secret of getting ahead is getting started.";
+
 export default function DashboardHomePage() {
   return (
     <div className="flex flex-col gap-6">
@@ -97,6 +92,15 @@ export default function DashboardHomePage() {
           Here&apos;s your command center for SSC preparation. Let&apos;s get started.
         </p>
       </div>
+
+      <Alert className="bg-amber-50 border-amber-200 dark:bg-amber-950/30 dark:border-amber-800">
+        <Quote className="h-5 w-5 text-amber-600 dark:text-amber-400" />
+        <AlertTitle className="font-semibold text-amber-900 dark:text-amber-200">Quote of the Day</AlertTitle>
+        <AlertDescription className="text-amber-800 dark:text-amber-300">
+          &ldquo;{dailyQuote}&rdquo;
+        </AlertDescription>
+      </Alert>
+
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {features.map((feature) => (
           <Link href={feature.href} key={feature.title} className="group">
