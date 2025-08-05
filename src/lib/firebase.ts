@@ -2,6 +2,7 @@
 import { initializeApp, getApps, getApp, type FirebaseApp, type FirebaseOptions } from "firebase/app";
 import { getFirestore } from "firebase/firestore";
 import { getAnalytics, isSupported } from "firebase/analytics";
+import { getStorage } from "firebase/storage";
 
 const firebaseConfig: FirebaseOptions = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY || "AIzaSyCiF-2ixflAEd_Zttv3Obm49WUtu-qqrhI",
@@ -32,5 +33,7 @@ function createFirebaseApp(config: FirebaseOptions): FirebaseApp {
 
 const firebaseApp = createFirebaseApp(firebaseConfig);
 const db = getFirestore(firebaseApp);
+const storage = getStorage(firebaseApp);
 
-export { firebaseApp, db };
+
+export { firebaseApp, db, storage };

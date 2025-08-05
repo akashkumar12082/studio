@@ -3,7 +3,8 @@
 
 import { revalidatePath } from 'next/cache';
 import { collection, addDoc, getDocs, deleteDoc, doc, query, where, getDoc } from 'firebase/firestore';
-import { db } from '@/lib/firebase';
+import { db, storage } from '@/lib/firebase';
+import { getDownloadURL, ref, uploadBytes } from 'firebase/storage';
 
 interface Subject {
   id: string;
@@ -15,6 +16,21 @@ export interface Chapter {
     name: string;
     subjectId: string;
     subjectName?: string;
+}
+
+export interface Pdf {
+    id: string;
+    title: string;
+    subjectId: string;
+    chapterId: string;
+    url: string;
+    size: number; // in bytes
+}
+
+export interface GroupedPdfs {
+    [subjectName: string]: {
+        [chapterName: string]: Pdf[];
+    };
 }
 
 
@@ -114,4 +130,90 @@ export async function deleteChapter(chapterId: string) {
         console.error('Error deleting chapter:', error);
         return { error: 'Failed to delete chapter.' };
     }
+}
+
+export async function addPdf(formData: FormData) {
+    const title = formData.get('pdf-title') as string;
+    const subjectId = formData.get('pdf-subject') as string;
+    const chapterId = formData.get('pdf-chapter') as string;
+    const uploadType = formData.get('pdf-upload-type') as 'file' | 'url';
+    const file = formData.get('pdf-file') as File | null;
+    const url = formData.get('pdf-url') as string | null;
+
+    if (!title) return { error: "PDF Title is required." };
+    if (!subjectId) return { error: "Subject is required." };
+    if (!chapterId) return { error: "Chapter is required." };
+    
+    let downloadURL = '';
+    let fileSize = 0;
+
+    if (uploadType === 'file') {
+        if (!file || file.size === 0) {
+            return { error: "A file is required for file upload." };
+        }
+        try {
+            const storageRef = ref(storage, `pdfs/${Date.now()}_${file.name}`);
+            const snapshot = await uploadBytes(storageRef, file);
+            downloadURL = await getDownloadURL(snapshot.ref);
+            fileSize = snapshot.metadata.size;
+        } catch (error) {
+            console.error("Error uploading file to Firebase Storage:", error);
+            return { error: "Failed to upload file." };
+        }
+    } else {
+        if (!url) {
+            return { error: "A URL is required for URL upload." };
+        }
+        downloadURL = url;
+    }
+
+    try {
+        const pdfsCol = collection(db, 'pdfs');
+        await addDoc(pdfsCol, {
+            title,
+            subjectId,
+            chapterId,
+            url: downloadURL,
+            size: fileSize,
+            createdAt: new Date(),
+        });
+        revalidatePath('/admin');
+        revalidatePath('/dashboard/library');
+        return { success: true };
+
+    } catch (error) {
+        console.error("Error adding PDF to Firestore:", error);
+        return { error: "Failed to add PDF information to database." };
+    }
+}
+
+export async function getPdfsGroupedBySubject(): Promise<GroupedPdfs> {
+    const pdfsCol = collection(db, 'pdfs');
+    const pdfSnapshot = await getDocs(pdfsCol);
+    const pdfList = pdfSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Pdf));
+
+    const subjects = await getSubjects();
+    const chapters = await getChapters();
+
+    const subjectMap = new Map(subjects.map(s => [s.id, s.name]));
+    const chapterMap = new Map(chapters.map(c => [c.id, c.name]));
+
+    const groupedData: GroupedPdfs = {};
+
+    for (const pdf of pdfList) {
+        const subjectName = subjectMap.get(pdf.subjectId);
+        const chapterName = chapterMap.get(pdf.chapterId);
+
+        if (subjectName && chapterName) {
+            if (!groupedData[subjectName]) {
+                groupedData[subjectName] = {};
+            }
+            if (!groupedData[subjectName][chapterName]) {
+                groupedData[subjectName][chapterName] = [];
+            }
+            groupedData[subjectName][chapterName].push(pdf);
+        }
+    }
+
+    return groupedData;
 }

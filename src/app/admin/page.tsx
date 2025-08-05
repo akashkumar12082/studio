@@ -3,7 +3,7 @@
 
 import * as React from "react";
 import { useState, useEffect, useTransition } from "react";
-import { addSubject, getSubjects, deleteSubject, addChapter, getChapters, deleteChapter, type Chapter } from './actions';
+import { addSubject, getSubjects, deleteSubject, addChapter, getChapters, deleteChapter, addPdf, type Chapter } from './actions';
 import { useToast } from "@/hooks/use-toast";
 import { ShieldCheck, PlusCircle, Trash2, BookOpen, Dumbbell, BrainCircuit, Youtube, FolderPlus, FileUp, Link, Upload, Quote, History, SpellCheck, UploadCloud, Video, Megaphone, Newspaper as NewspaperIcon, Calendar as CalendarIcon, FileText, Loader2 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -50,6 +50,7 @@ export default function AdminPage() {
     const { toast } = useToast();
     const subjectFormRef = React.useRef<HTMLFormElement>(null);
     const chapterFormRef = React.useRef<HTMLFormElement>(null);
+    const pdfFormRef = React.useRef<HTMLFormElement>(null);
 
     const fetchSubjects = async () => {
         setIsLoadingSubjects(true);
@@ -123,6 +124,20 @@ export default function AdminPage() {
             }
         });
     };
+    
+    const handleAddPdf = async (formData: FormData) => {
+        startTransition(async () => {
+            const result = await addPdf(formData);
+            if (result?.error) {
+                toast({ variant: 'destructive', title: 'Error', description: result.error });
+            } else {
+                toast({ title: 'Success', description: 'PDF added successfully.' });
+                pdfFormRef.current?.reset();
+                // We don't need to refetch anything here as the library page will get fresh data
+            }
+        });
+    };
+
 
     const [pdfUploadType, setPdfUploadType] = useState<"file" | "url">("file");
     const [videoUploadType, setVideoUploadType] = useState<"file" | "url">("file");
@@ -431,6 +446,7 @@ export default function AdminPage() {
             </TabsContent>
 
             <TabsContent value="pdfs" className="px-6">
+                <form ref={pdfFormRef} action={handleAddPdf}>
                  <Card>
                     <CardHeader>
                         <CardTitle>Add New PDF</CardTitle>
@@ -439,7 +455,7 @@ export default function AdminPage() {
                     <CardContent className="space-y-4 md:w-1/2">
                         <div className="space-y-2">
                             <Label htmlFor="pdf-subject">Subject</Label>
-                            <Select>
+                            <Select name="pdf-subject" required>
                                 <SelectTrigger id="pdf-subject">
                                     <SelectValue placeholder="Select a subject" />
                                 </SelectTrigger>
@@ -452,7 +468,7 @@ export default function AdminPage() {
                         </div>
                          <div className="space-y-2">
                             <Label htmlFor="pdf-chapter">Chapter</Label>
-                            <Select>
+                            <Select name="pdf-chapter" required>
                                 <SelectTrigger id="pdf-chapter">
                                     <SelectValue placeholder="Select a chapter" />
                                 </SelectTrigger>
@@ -465,10 +481,10 @@ export default function AdminPage() {
                         </div>
                         <div className="space-y-2">
                             <Label htmlFor="pdf-title">PDF Title</Label>
-                            <Input id="pdf-title" placeholder="e.g., Advanced Algebra Formulas" />
+                            <Input id="pdf-title" name="pdf-title" placeholder="e.g., Advanced Algebra Formulas" required />
                         </div>
 
-                        <RadioGroup defaultValue="file" onValueChange={(value: "file" | "url") => setPdfUploadType(value)} className="grid grid-cols-2 gap-4">
+                        <RadioGroup name="pdf-upload-type" defaultValue="file" onValueChange={(value: "file" | "url") => setPdfUploadType(value)} className="grid grid-cols-2 gap-4">
                             <div>
                                 <RadioGroupItem value="file" id="pdf-file-option" className="peer sr-only" />
                                 <Label htmlFor="pdf-file-option" className="flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary">
@@ -488,21 +504,22 @@ export default function AdminPage() {
                         {pdfUploadType === 'file' ? (
                             <div className="space-y-2">
                                 <Label htmlFor="pdf-file">File</Label>
-                                <Input id="pdf-file" type="file" accept=".pdf" />
+                                <Input id="pdf-file" name="pdf-file" type="file" accept=".pdf" />
                             </div>
                         ) : (
                              <div className="space-y-2">
                                 <Label htmlFor="pdf-url">PDF URL</Label>
-                                <Input id="pdf-url" type="url" placeholder="https://example.com/file.pdf" />
+                                <Input id="pdf-url" name="pdf-url" type="url" placeholder="https://example.com/file.pdf" />
                             </div>
                         )}
                         
-                        <Button className="w-full">
-                            <PlusCircle className="mr-2 h-4 w-4" />
+                        <Button type="submit" className="w-full" disabled={isPending}>
+                            {isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <PlusCircle className="mr-2 h-4 w-4" />}
                             Add PDF
                         </Button>
                     </CardContent>
                 </Card>
+                </form>
             </TabsContent>
             
              <TabsContent value="videos" className="m-0 px-6">
