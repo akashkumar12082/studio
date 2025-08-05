@@ -16,6 +16,14 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 const features = [
   {
+    title: "Daily Newspaper",
+    description: "Stay updated with the latest current affairs.",
+    icon: Newspaper,
+    href: "/dashboard/newspaper",
+    color: "text-blue-500",
+    bgColor: "bg-blue-50",
+  },
+  {
     title: "AI Doubt Solver",
     description: "Get instant answers to your questions.",
     icon: Sparkles,
@@ -54,14 +62,6 @@ const features = [
     href: "/dashboard/videos",
     color: "text-rose-500",
     bgColor: "bg-rose-50",
-  },
-  {
-    title: "Daily Newspaper",
-    description: "Stay updated with the latest current affairs.",
-    icon: Newspaper,
-    href: "/dashboard/newspaper",
-    color: "text-blue-500",
-    bgColor: "bg-blue-50",
   },
   {
     title: "Vocabulary Builder",
