@@ -4,7 +4,7 @@ import { WhatsAppIcon } from './whatsapp-icon';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 
 export function WhatsAppSupport() {
-  const phoneNumber = "911234567890"; // Replace with your actual phone number
+  const phoneNumber = "916200907738"; // Replace with your actual phone number
   const message = "Hello! I need some help with the SSC Masters app.";
   const whatsappUrl = `https://wa.me/${phoneNumber}?text=${encodeURIComponent(message)}`;
 
