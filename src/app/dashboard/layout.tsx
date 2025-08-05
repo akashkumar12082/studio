@@ -18,21 +18,18 @@ import {
   Target,
   User,
   Youtube,
+  Menu,
 } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
 import {
-  SidebarProvider,
-  Sidebar,
-  SidebarHeader,
-  SidebarContent,
-  SidebarMenu,
-  SidebarMenuItem,
-  SidebarMenuButton,
-  SidebarFooter,
-  SidebarTrigger,
-  SidebarInset,
-} from '@/components/ui/sidebar';
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from '@/components/ui/sheet';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -67,94 +64,136 @@ export default function DashboardLayout({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
+  const [open, setOpen] = React.useState(false);
+
+  // Exclude layout for specific pages
+  if (pathname.startsWith('/dashboard/quiz/session') || pathname.startsWith('/dashboard/quiz/result')) {
+    return (
+        <>
+            {children}
+            <Toaster />
+        </>
+    );
+  }
 
   return (
-    <SidebarProvider>
-      <div className="min-h-screen lg:flex">
-        <Sidebar collapsible="icon" className="hidden lg:flex">
-          <SidebarContent>
-            <SidebarHeader>
-              <Logo className="h-10 w-10 text-primary" />
-            </SidebarHeader>
-            <SidebarMenu>
-              {menuItems.map((item) => (
-                <SidebarMenuItem key={item.href}>
-                  <SidebarMenuButton
-                    asChild
-                    isActive={pathname === item.href}
-                    tooltip={item.label}
-                  >
-                    <Link href={item.href}>
-                      <item.icon />
-                      <span>{item.label}</span>
-                    </Link>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              ))}
-            </SidebarMenu>
-          </SidebarContent>
-          <SidebarFooter>
-            <SidebarMenu>
-              <SidebarMenuItem>
-                <SidebarMenuButton tooltip="Go Premium">
-                  <Crown />
-                  <span>Go Premium</span>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-            </SidebarMenu>
-          </SidebarFooter>
-        </Sidebar>
-        <div className="flex flex-1 flex-col">
-          <header className="sticky top-0 z-10 flex h-16 items-center justify-between border-b bg-background/80 px-4 backdrop-blur-sm sm:px-6 lg:justify-end">
-            <div className="lg:hidden">
-              <SidebarTrigger />
-            </div>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="ghost" className="relative h-10 w-10 rounded-full">
-                  <Avatar>
-                    <AvatarImage src="https://placehold.co/100x100.png" alt="@user" />
-                    <AvatarFallback>AK</AvatarFallback>
-                  </Avatar>
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-56">
-                <DropdownMenuLabel>
-                  <p>Akash Kumar</p>
-                  <p className="text-xs text-muted-foreground font-normal">
-                    akashkumar120820004@gmail.com
-                  </p>
-                </DropdownMenuLabel>
-                <DropdownMenuSeparator />
-                <Link href="/dashboard/profile">
-                  <DropdownMenuItem>
-                    <User className="mr-2" />
-                    <span>Profile</span>
-                  </DropdownMenuItem>
-                </Link>
-                <DropdownMenuItem>
-                  <Settings className="mr-2" />
-                  <span>Settings</span>
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <Link href="/login">
-                  <DropdownMenuItem>
-                    <LogOut className="mr-2" />
-                    <span>Log out</span>
-                  </DropdownMenuItem>
-                </Link>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </header>
-          <main className="flex-1 overflow-y-auto p-4 sm:p-6">
-            {children}
-          </main>
-          <footer className="p-4 sm:p-6 pt-0">
-             <BannerAd />
-          </footer>
+    <div className="min-h-screen w-full flex">
+      <aside className="hidden md:flex flex-col w-64 border-r bg-muted/40">
+        <div className="flex h-16 items-center px-6 border-b">
+          <Link href="/dashboard" className="flex items-center gap-2 font-semibold">
+            <Logo className="h-8 w-8 text-primary" />
+            <span>SSC Masters</span>
+          </Link>
         </div>
+        <nav className="flex-1 overflow-y-auto py-4">
+          <ul className="grid items-start px-4 text-sm font-medium">
+            {menuItems.map((item) => (
+              <li key={item.href}>
+                <Link
+                  href={item.href}
+                  className={cn(
+                    'flex items-center gap-3 rounded-lg px-3 py-2 text-muted-foreground transition-all hover:text-primary',
+                    { 'bg-muted text-primary': pathname === item.href }
+                  )}
+                >
+                  <item.icon className="h-4 w-4" />
+                  {item.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+        <div className="mt-auto p-4">
+            <Button size="sm" className="w-full">
+                <Crown className="mr-2 h-4 w-4"/>
+                Go Premium
+            </Button>
+        </div>
+      </aside>
+
+      <div className="flex flex-col flex-1">
+        <header className="sticky top-0 z-10 flex h-16 items-center gap-4 border-b bg-background px-6">
+          <Sheet open={open} onOpenChange={setOpen}>
+            <SheetTrigger asChild>
+              <Button variant="outline" size="icon" className="md:hidden">
+                <Menu className="h-5 w-5" />
+                <span className="sr-only">Toggle navigation menu</span>
+              </Button>
+            </SheetTrigger>
+            <SheetContent side="left" className="flex flex-col">
+                 <SheetHeader>
+                    <SheetTitle>
+                        <Link href="/dashboard" className="flex items-center gap-2 font-semibold">
+                            <Logo className="h-8 w-8 text-primary" />
+                            <span>SSC Masters</span>
+                        </Link>
+                    </SheetTitle>
+                    <SheetDescription className="sr-only">Main navigation menu.</SheetDescription>
+                 </SheetHeader>
+              <nav className="grid gap-2 text-lg font-medium py-4">
+                {menuItems.map((item) => (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    onClick={() => setOpen(false)}
+                    className={cn(
+                      'flex items-center gap-4 rounded-xl px-3 py-2 text-muted-foreground hover:text-foreground',
+                      { 'bg-muted text-foreground': pathname === item.href }
+                    )}
+                  >
+                    <item.icon className="h-5 w-5" />
+                    {item.label}
+                  </Link>
+                ))}
+              </nav>
+            </SheetContent>
+          </Sheet>
+          <div className="flex-1" />
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" className="relative h-10 w-10 rounded-full">
+                <Avatar>
+                  <AvatarImage src="https://placehold.co/100x100.png" alt="@user" />
+                  <AvatarFallback>AK</AvatarFallback>
+                </Avatar>
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-56">
+              <DropdownMenuLabel>
+                <p>Akash Kumar</p>
+                <p className="text-xs text-muted-foreground font-normal">
+                  akashkumar120820004@gmail.com
+                </p>
+              </DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              <Link href="/dashboard/profile">
+                <DropdownMenuItem>
+                  <User className="mr-2 h-4 w-4" />
+                  <span>Profile</span>
+                </DropdownMenuItem>
+              </Link>
+              <DropdownMenuItem>
+                <Settings className="mr-2 h-4 w-4" />
+                <span>Settings</span>
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <Link href="/login">
+                <DropdownMenuItem>
+                  <LogOut className="mr-2 h-4 w-4" />
+                  <span>Log out</span>
+                </DropdownMenuItem>
+              </Link>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </header>
+        <main className="flex-1 overflow-y-auto p-4 sm:p-6 bg-muted/40">
+          {children}
+        </main>
+        <footer className="p-4 sm:p-6 pt-0 bg-muted/40">
+           <BannerAd />
+        </footer>
       </div>
       <Toaster />
-    </SidebarProvider>
+    </div>
   );
 }

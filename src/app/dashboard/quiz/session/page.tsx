@@ -1,0 +1,208 @@
+'use client';
+
+import { useState, useEffect, Suspense } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { Clock, ChevronLeft, ChevronRight, X, Check } from 'lucide-react';
+import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Progress } from '@/components/ui/progress';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { Label } from '@/components/ui/label';
+import { AlertDialog, AlertDialogAction, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
+import { Logo } from '@/components/logo';
+
+// Placeholder questions - in a real app, this would be fetched from an API
+const allQuestions = Array.from({ length: 25 }, (_, i) => ({
+  id: i + 1,
+  question: `What is the value of 'x' in the equation 2x + ${i + 3} = ${2 * (i + 1) + 10}? This is placeholder question number ${i + 1}.`,
+  options: [
+    `${i + 5}`,
+    `${i + 1}`,
+    `${i + 10 - (i+3-i-1)}`,
+    `${i * 2}`
+  ],
+  correctAnswer: `${i + 5}`,
+}));
+
+function QuizSession() {
+    const router = useRouter();
+    const searchParams = useSearchParams();
+    const title = searchParams.get('title') || 'Quiz Session';
+
+    const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
+    const [selectedAnswers, setSelectedAnswers] = useState<(string | null)[]>(new Array(allQuestions.length).fill(null));
+    const [timeLeft, setTimeLeft] = useState(25 * 60); // 25 minutes in seconds
+
+    useEffect(() => {
+        const timer = setInterval(() => {
+            setTimeLeft(prev => {
+                if (prev <= 1) {
+                    clearInterval(timer);
+                    handleSubmit();
+                    return 0;
+                }
+                return prev - 1;
+            });
+        }, 1000);
+        return () => clearInterval(timer);
+    }, []);
+
+    const formatTime = (seconds: number) => {
+        const minutes = Math.floor(seconds / 60);
+        const secs = seconds % 60;
+        return `${minutes.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+    };
+
+    const handleNext = () => {
+        if (currentQuestionIndex < allQuestions.length - 1) {
+            setCurrentQuestionIndex(prev => prev + 1);
+        }
+    };
+
+    const handlePrev = () => {
+        if (currentQuestionIndex > 0) {
+            setCurrentQuestionIndex(prev => prev - 1);
+        }
+    };
+
+    const handleSelectOption = (option: string) => {
+        const newAnswers = [...selectedAnswers];
+        newAnswers[currentQuestionIndex] = option;
+        setSelectedAnswers(newAnswers);
+    };
+
+    const handleMarkForReview = () => {
+        // This would be implemented with more complex state
+        console.log(`Question ${currentQuestionIndex + 1} marked for review.`);
+    };
+    
+    const handleClearResponse = () => {
+        const newAnswers = [...selectedAnswers];
+        newAnswers[currentQuestionIndex] = null;
+        setSelectedAnswers(newAnswers);
+    };
+
+    const handleSubmit = () => {
+        // In a real app, you would calculate score and send results to the backend
+        router.push(`/dashboard/quiz/result?title=${encodeURIComponent(title)}`);
+    };
+
+    const currentQuestion = allQuestions[currentQuestionIndex];
+    const progress = ((currentQuestionIndex + 1) / allQuestions.length) * 100;
+
+    return (
+        <div className="flex flex-col min-h-screen bg-muted/40">
+            <header className="sticky top-0 z-10 flex h-16 items-center justify-between border-b bg-background px-4 sm:px-6">
+                <div className="flex items-center gap-2">
+                    <Logo className="h-8 w-8 text-primary" />
+                    <h1 className="text-xl font-semibold hidden sm:block">{decodeURIComponent(title)}</h1>
+                </div>
+                <div className="flex items-center gap-4">
+                     <div className="flex items-center gap-2 font-mono text-lg font-semibold text-primary">
+                        <Clock className="h-5 w-5" />
+                        <span>{formatTime(timeLeft)}</span>
+                    </div>
+                     <AlertDialog>
+                        <AlertDialogTrigger asChild>
+                            <Button size="sm">Submit Test</Button>
+                        </AlertDialogTrigger>
+                        <AlertDialogContent>
+                            <AlertDialogHeader>
+                            <AlertDialogTitle>Are you sure you want to submit?</AlertDialogTitle>
+                            <AlertDialogDescription>
+                                Once submitted, you won't be able to change your answers.
+                            </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                            <AlertDialogAction onClick={handleSubmit}>Confirm Submit</AlertDialogAction>
+                            <AlertDialogAction>Cancel</AlertDialogAction>
+                            </AlertDialogFooter>
+                        </AlertDialogContent>
+                    </AlertDialog>
+                </div>
+            </header>
+            <main className="flex-1 flex flex-col md:flex-row gap-4 p-4 sm:p-6">
+                {/* Main Question Area */}
+                <div className="flex-[3] flex flex-col">
+                    <Card className="flex-1 flex flex-col">
+                        <CardHeader className="border-b">
+                           <div className="flex justify-between items-center">
+                             <CardTitle>Question {currentQuestionIndex + 1}/{allQuestions.length}</CardTitle>
+                             <div className="flex gap-2">
+                                <Button variant="outline" size="sm" onClick={handleMarkForReview}>Mark for Review</Button>
+                                <Button variant="destructive" size="sm" onClick={handleClearResponse}>Clear Response</Button>
+                             </div>
+                           </div>
+                           <Progress value={progress} className="mt-2" />
+                        </CardHeader>
+                        <CardContent className="flex-1 py-6">
+                            <p className="text-base md:text-lg mb-6">{currentQuestion.question}</p>
+                            <RadioGroup value={selectedAnswers[currentQuestionIndex] || ""} onValueChange={handleSelectOption} className="space-y-3">
+                                {currentQuestion.options.map((option, index) => (
+                                    <div key={index} className="flex items-center">
+                                        <RadioGroupItem value={option} id={`option-${index}`} />
+                                        <Label htmlFor={`option-${index}`} className="ml-3 text-base cursor-pointer flex-1">
+                                            {option}
+                                        </Label>
+                                    </div>
+                                ))}
+                            </RadioGroup>
+                        </CardContent>
+                        <CardFooter className="border-t pt-4 flex justify-between">
+                            <Button variant="outline" onClick={handlePrev} disabled={currentQuestionIndex === 0}>
+                                <ChevronLeft className="mr-2 h-4 w-4" /> Previous
+                            </Button>
+                            {currentQuestionIndex === allQuestions.length - 1 ? (
+                                <Button onClick={handleSubmit} className="bg-green-600 hover:bg-green-700">
+                                    Save &amp; Submit
+                                </Button>
+                            ) : (
+                                <Button onClick={handleNext}>
+                                    Save &amp; Next <ChevronRight className="ml-2 h-4 w-4" />
+                                </Button>
+                            )}
+                        </CardFooter>
+                    </Card>
+                </div>
+
+                {/* Question Palette */}
+                <div className="flex-[1]">
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>Question Palette</CardTitle>
+                        </CardHeader>
+                        <CardContent className="grid grid-cols-5 gap-2">
+                            {allQuestions.map((q, index) => {
+                                const isAnswered = selectedAnswers[index] !== null;
+                                const isCurrent = index === currentQuestionIndex;
+                                return (
+                                <Button
+                                    key={q.id}
+                                    variant={isAnswered ? 'default' : 'outline'}
+                                    size="icon"
+                                    className={cn(
+                                        'h-10 w-10',
+                                        isCurrent && 'ring-2 ring-primary ring-offset-2',
+                                        isAnswered && 'bg-green-600 hover:bg-green-700 text-white'
+                                    )}
+                                    onClick={() => setCurrentQuestionIndex(index)}
+                                >
+                                    {index + 1}
+                                </Button>
+                                )
+                            })}
+                        </CardContent>
+                    </Card>
+                </div>
+            </main>
+        </div>
+    );
+}
+
+export default function QuizSessionPage() {
+    return (
+        <Suspense fallback={<div>Loading...</div>}>
+            <QuizSession />
+        </Suspense>
+    )
+}

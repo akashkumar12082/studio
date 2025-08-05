@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Dumbbell } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent } from "@/components/ui/card";
@@ -53,7 +54,11 @@ export default function PracticeZonePage() {
                                             {types.map(type => (
                                                 <div key={type} className="flex items-center justify-between p-3 rounded-md bg-muted/50">
                                                     <p className="font-medium">{type}</p>
-                                                    <Button>Start Practice</Button>
+                                                     <Button asChild>
+                                                        <Link href={`/dashboard/quiz/session?title=${encodeURIComponent(`${chapter} - ${type}`)}`}>
+                                                            Start Practice
+                                                        </Link>
+                                                    </Button>
                                                 </div>
                                             ))}
                                         </div>

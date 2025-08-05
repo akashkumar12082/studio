@@ -1,9 +1,9 @@
+import Link from "next/link";
 import { BrainCircuit, Lock } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent } from "@/components/ui/card";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 
 const chapterQuizzes = {
     Maths: ["Algebra", "Geometry", "Trigonometry"],
@@ -50,7 +50,11 @@ export default function QuizZonePage() {
                         {chapters.map(chapter => (
                           <div key={chapter} className="flex items-center justify-between p-3 rounded-md bg-muted/50">
                             <p className="font-medium">{chapter} Quiz</p>
-                            <Button>Start Quiz</Button>
+                            <Button asChild>
+                              <Link href={`/dashboard/quiz/session?title=${encodeURIComponent(`${chapter} Quiz`)}`}>
+                                Start Quiz
+                              </Link>
+                            </Button>
                           </div>
                         ))}
                       </div>
