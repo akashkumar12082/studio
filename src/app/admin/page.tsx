@@ -225,17 +225,17 @@ export default function AdminPage() {
                     </Card>
                     <Card>
                         <CardHeader>
-                            <CardTitle>Add New Quote</CardTitle>
-                            <CardDescription>Add a new motivational quote to the collection.</CardDescription>
+                            <CardTitle>Add New Quotes in Bulk</CardTitle>
+                            <CardDescription>Add multiple motivational quotes. Enter one quote per line.</CardDescription>
                         </CardHeader>
                         <CardContent className="space-y-4">
                             <div className="space-y-2">
-                                <Label htmlFor="quote-text">Quote</Label>
-                                <Textarea id="quote-text" placeholder="e.g., Believe you can and you're halfway there." />
+                                <Label htmlFor="quote-text">Quotes</Label>
+                                <Textarea id="quote-text" placeholder="The secret of getting ahead is getting started.&#10;The will to win, the desire to succeed..." rows={5} />
                             </div>
                             <Button className="w-full">
                                 <PlusCircle className="mr-2 h-4 w-4" />
-                                Add Quote
+                                Add Quotes
                             </Button>
                         </CardContent>
                     </Card>
