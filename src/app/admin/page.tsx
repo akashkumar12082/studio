@@ -2,7 +2,7 @@
 'use client';
 
 import { useState } from "react";
-import { ShieldCheck, PlusCircle, Trash2, BookOpen, Dumbbell, BrainCircuit, Youtube, FolderPlus, FileUp, Link, Upload, Quote, History } from "lucide-react";
+import { ShieldCheck, PlusCircle, Trash2, BookOpen, Dumbbell, BrainCircuit, Youtube, FolderPlus, FileUp, Link, Upload, Quote, History, SpellCheck } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
@@ -43,6 +43,7 @@ export default function AdminPage() {
     const [quizUploadType, setQuizUploadType] = useState<"file" | "url">("file");
     const [practiceUploadType, setPracticeUploadType] = useState<"file" | "url">("file");
     const [pyqUploadType, setPyqUploadType] = useState<"file" | "url">("file");
+    const [vocabUploadType, setVocabUploadType] = useState<"file" | "url">("file");
 
   return (
     <div className="flex flex-col gap-6">
@@ -59,7 +60,7 @@ export default function AdminPage() {
       <Card>
         <Tabs defaultValue="subjects">
             <CardHeader>
-                <TabsList className="grid w-full grid-cols-4 md:grid-cols-8">
+                <TabsList className="grid w-full grid-cols-4 md:grid-cols-9">
                     <TabsTrigger value="subjects">Subjects</TabsTrigger>
                     <TabsTrigger value="chapters">Chapters</TabsTrigger>
                     <TabsTrigger value="quotes">Quotes</TabsTrigger>
@@ -68,6 +69,7 @@ export default function AdminPage() {
                     <TabsTrigger value="quizzes">Quizzes</TabsTrigger>
                     <TabsTrigger value="practice">Practice</TabsTrigger>
                     <TabsTrigger value="pyqs">PYQs</TabsTrigger>
+                    <TabsTrigger value="vocabulary">Vocabulary</TabsTrigger>
                 </TabsList>
             </CardHeader>
 
@@ -620,6 +622,66 @@ export default function AdminPage() {
                         <Button className="w-full">
                             <History className="mr-2 h-4 w-4" />
                             Add PYQ Test
+                        </Button>
+                    </CardContent>
+                </Card>
+            </TabsContent>
+
+             <TabsContent value="vocabulary" className="px-6">
+                 <Card>
+                    <CardHeader>
+                        <CardTitle>Add New Vocabulary</CardTitle>
+                        <CardDescription>Upload a CSV or TXT file to a specific vocabulary section.</CardDescription>
+                    </CardHeader>
+                    <CardContent className="space-y-4 md:w-1/2">
+                        <div className="space-y-2">
+                            <Label htmlFor="vocab-section">Vocabulary Section</Label>
+                            <Select>
+                                <SelectTrigger id="vocab-section">
+                                    <SelectValue placeholder="Select a section" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="daily-words">Daily Words</SelectItem>
+                                    <SelectItem value="ows">One Word Substitutions</SelectItem>
+                                    <SelectItem value="idioms">Idioms & Phrases</SelectItem>
+                                    <SelectItem value="synonyms">Synonyms</SelectItem>
+                                    <SelectItem value="antonyms">Antonyms</SelectItem>
+                                </SelectContent>
+                            </Select>
+                        </div>
+                        
+                        <RadioGroup defaultValue="file" onValueChange={(value: "file" | "url") => setVocabUploadType(value)} className="grid grid-cols-2 gap-4 pt-2">
+                            <div>
+                                <RadioGroupItem value="file" id="vocab-file-option" className="peer sr-only" />
+                                <Label htmlFor="vocab-file-option" className="flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary">
+                                    <Upload className="mb-2 h-6 w-6" />
+                                    File Upload
+                                </Label>
+                            </div>
+                            <div>
+                                <RadioGroupItem value="url" id="vocab-url-option" className="peer sr-only" />
+                                <Label htmlFor="vocab-url-option" className="flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary">
+                                    <Link className="mb-2 h-6 w-6" />
+                                    From URL
+                                </Label>
+                            </div>
+                        </RadioGroup>
+
+                        {vocabUploadType === 'file' ? (
+                            <div className="space-y-2">
+                                <Label htmlFor="vocab-file">File (CSV or TXT)</Label>
+                                <Input id="vocab-file" type="file" accept=".csv,.txt" />
+                            </div>
+                        ) : (
+                             <div className="space-y-2">
+                                <Label htmlFor="vocab-url">File URL (CSV or TXT)</Label>
+                                <Input id="vocab-url" type="url" placeholder="https://example.com/vocab.csv" />
+                            </div>
+                        )}
+
+                        <Button className="w-full">
+                            <SpellCheck className="mr-2 h-4 w-4" />
+                            Add Vocabulary
                         </Button>
                     </CardContent>
                 </Card>
