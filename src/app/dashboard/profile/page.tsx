@@ -7,23 +7,33 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Label } from "@/components/ui/label";
-import { User, Mail, Award, CheckSquare, Sun, Moon } from "lucide-react";
+import { User, Mail, Award, Sun, Moon, Loader2 } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
+import { useAuth } from "@/hooks/use-auth";
 
 export default function ProfilePage() {
   const { theme, setTheme } = useTheme();
+  const { user, loading } = useAuth();
+
+  if (loading || !user) {
+    return (
+      <div className="flex h-full items-center justify-center">
+        <Loader2 className="h-12 w-12 animate-spin text-primary" />
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col gap-8">
       <Card>
         <CardContent className="p-6 flex flex-col items-center gap-4 text-center">
             <Avatar className="h-24 w-24 border-4 border-primary">
-            <AvatarImage src="https://placehold.co/100x100.png" alt="@user" data-ai-hint="profile picture" />
-            <AvatarFallback>AK</AvatarFallback>
+              <AvatarImage src={user.photoURL || `https://placehold.co/100x100.png?text=${user.displayName?.charAt(0)}`} alt={user.displayName || 'User'} data-ai-hint="profile picture" />
+              <AvatarFallback>{user.displayName?.charAt(0) || 'U'}</AvatarFallback>
             </Avatar>
             <div>
-            <h1 className="text-2xl font-bold">Akash Kumar</h1>
-            <p className="text-muted-foreground">akashkumar120820004@gmail.com</p>
+              <h1 className="text-2xl font-bold">{user.displayName}</h1>
+              <p className="text-muted-foreground">{user.email}</p>
             </div>
             <Button>Edit Profile</Button>
         </CardContent>
@@ -40,11 +50,11 @@ export default function ProfilePage() {
           <CardContent className="space-y-4">
             <div className="flex items-center gap-3">
               <User className="h-4 w-4 text-muted-foreground" />
-              <span className="font-medium">Akash Kumar</span>
+              <span className="font-medium">{user.displayName}</span>
             </div>
             <div className="flex items-center gap-3">
               <Mail className="h-4 w-4 text-muted-foreground" />
-              <span className="font-medium">akashkumar120820004@gmail.com</span>
+              <span className="font-medium">{user.email}</span>
             </div>
           </CardContent>
         </Card>

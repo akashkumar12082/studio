@@ -1,3 +1,6 @@
+
+'use client';
+
 import Link from "next/link";
 import Image from "next/image";
 import {
@@ -16,6 +19,8 @@ import {
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { useAuth } from "@/hooks/use-auth";
+
 
 const features = [
   {
@@ -105,10 +110,13 @@ const importantMessage = {
 
 
 export default function DashboardHomePage() {
+  const { user } = useAuth();
+  const displayName = user?.displayName?.split(' ')[0] || 'Aspirant';
+
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h1 className="text-3xl font-bold tracking-tight">Welcome, Akash!</h1>
+        <h1 className="text-3xl font-bold tracking-tight">Welcome, {displayName}!</h1>
         <p className="text-muted-foreground">
           Here&apos;s your command center for SSC preparation. Let&apos;s get started.
         </p>

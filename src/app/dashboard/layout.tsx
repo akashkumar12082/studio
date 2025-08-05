@@ -3,7 +3,7 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import {
   BrainCircuit,
   Crown,
@@ -20,6 +20,7 @@ import {
   User,
   Youtube,
   Menu,
+  Loader2,
 } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
@@ -45,6 +46,7 @@ import { Logo } from '@/components/logo';
 import { Toaster } from '@/components/ui/toaster';
 import { BannerAd } from '@/components/banner-ad';
 import { WhatsAppSupport } from '@/components/whatsapp-support';
+import { AuthProvider, useAuth } from '@/hooks/use-auth';
 
 const menuItems = [
   { href: '/dashboard', icon: LayoutGrid, label: 'Home' },
@@ -60,13 +62,29 @@ const menuItems = [
   { href: '/admin', icon: ShieldCheck, label: 'Admin Panel' },
 ];
 
-export default function DashboardLayout({
+function DashboardLayoutContent({
   children,
 }: {
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
+  const router = useRouter();
+  const { user, loading, logout } = useAuth();
   const [open, setOpen] = React.useState(false);
+
+  React.useEffect(() => {
+    if (!loading && !user) {
+      router.push('/login');
+    }
+  }, [user, loading, router]);
+
+  if (loading || !user) {
+    return (
+      <div className="flex h-screen items-center justify-center">
+        <Loader2 className="h-12 w-12 animate-spin text-primary" />
+      </div>
+    );
+  }
 
   // Exclude layout for specific pages
   if (pathname.startsWith('/dashboard/quiz/session') || pathname.startsWith('/dashboard/quiz/result')) {
@@ -106,9 +124,11 @@ export default function DashboardLayout({
           </ul>
         </nav>
         <div className="mt-auto p-4">
-            <Button size="sm" className="w-full">
-                <Crown className="mr-2 h-4 w-4"/>
-                Go Premium
+            <Button asChild size="sm" className="w-full">
+                <Link href="/dashboard/premium">
+                    <Crown className="mr-2 h-4 w-4"/>
+                    Go Premium
+                </Link>
             </Button>
         </div>
       </aside>
@@ -155,16 +175,16 @@ export default function DashboardLayout({
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" className="relative h-10 w-10 rounded-full">
                 <Avatar>
-                  <AvatarImage src="https://placehold.co/100x100.png" alt="@user" />
-                  <AvatarFallback>AK</AvatarFallback>
+                  <AvatarImage src={user.photoURL || `https://placehold.co/100x100.png?text=${user.displayName?.charAt(0)}`} alt={user.displayName || 'User'} />
+                  <AvatarFallback>{user.displayName?.charAt(0) || 'U'}</AvatarFallback>
                 </Avatar>
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-56">
               <DropdownMenuLabel>
-                <p>Akash Kumar</p>
+                <p>{user.displayName}</p>
                 <p className="text-xs text-muted-foreground font-normal">
-                  akashkumar120820004@gmail.com
+                  {user.email}
                 </p>
               </DropdownMenuLabel>
               <DropdownMenuSeparator />
@@ -179,12 +199,10 @@ export default function DashboardLayout({
                 <span>Settings</span>
               </DropdownMenuItem>
               <DropdownMenuSeparator />
-              <Link href="/login">
-                <DropdownMenuItem>
+              <DropdownMenuItem onClick={logout}>
                   <LogOut className="mr-2 h-4 w-4" />
                   <span>Log out</span>
-                </DropdownMenuItem>
-              </Link>
+              </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </header>
@@ -199,4 +217,17 @@ export default function DashboardLayout({
       <Toaster />
     </div>
   );
+}
+
+
+export default function DashboardLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  return (
+    <AuthProvider>
+        <DashboardLayoutContent>{children}</DashboardLayoutContent>
+    </AuthProvider>
+  )
 }
