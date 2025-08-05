@@ -12,6 +12,7 @@ import {
   LogOut,
   Newspaper,
   Settings,
+  ShieldCheck,
   Sparkles,
   SpellCheck,
   Target,
@@ -57,6 +58,7 @@ const menuItems = [
   { href: '/dashboard/newspaper', icon: Newspaper, label: 'Daily Newspaper' },
   { href: '/dashboard/vocabulary', icon: SpellCheck, label: 'Vocabulary Builder' },
   { href: '/dashboard/tracker', icon: Target, label: 'Target Tracker' },
+  { href: '/admin', icon: ShieldCheck, label: 'Admin Panel' },
 ];
 
 export default function DashboardLayout({
@@ -124,7 +126,7 @@ export default function DashboardLayout({
                   </p>
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
-                <Link href="/dashboard/profile" passHref>
+                <Link href="/dashboard/profile">
                   <DropdownMenuItem>
                     <User className="mr-2" />
                     <span>Profile</span>
@@ -135,7 +137,7 @@ export default function DashboardLayout({
                   <span>Settings</span>
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
-                <Link href="/login" passHref>
+                <Link href="/login">
                   <DropdownMenuItem>
                     <LogOut className="mr-2" />
                     <span>Log out</span>
