@@ -49,6 +49,7 @@ import { BannerAd } from '@/components/banner-ad';
 
 const menuItems = [
   { href: '/dashboard', icon: LayoutGrid, label: 'Home' },
+  { href: '/dashboard/profile', icon: User, label: 'Profile' },
   { href: '/dashboard/doubts', icon: Sparkles, label: 'AI Doubt Solver' },
   { href: '/dashboard/quotes', icon: Quote, label: 'Motivational Quotes' },
   { href: '/dashboard/library', icon: Library, label: 'PDF Library' },
@@ -127,10 +128,12 @@ export default function DashboardLayout({
                   </p>
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem>
-                  <User className="mr-2" />
-                  <span>Profile</span>
-                </DropdownMenuItem>
+                <Link href="/dashboard/profile" passHref>
+                  <DropdownMenuItem>
+                    <User className="mr-2" />
+                    <span>Profile</span>
+                  </DropdownMenuItem>
+                </Link>
                 <DropdownMenuItem>
                   <Settings className="mr-2" />
                   <span>Settings</span>
