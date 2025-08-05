@@ -33,6 +33,7 @@ export default function AdminPage() {
     const [pdfUploadType, setPdfUploadType] = useState<"file" | "url">("file");
     const [videoUploadType, setVideoUploadType] = useState<"file" | "url">("file");
     const [quizUploadType, setQuizUploadType] = useState<"file" | "url">("file");
+    const [practiceUploadType, setPracticeUploadType] = useState<"file" | "url">("file");
 
   return (
     <div className="flex flex-col gap-6">
@@ -49,12 +50,13 @@ export default function AdminPage() {
       <Card>
         <Tabs defaultValue="subjects">
             <CardHeader>
-                <TabsList className="grid w-full grid-cols-2 md:grid-cols-5">
+                <TabsList className="grid w-full grid-cols-3 md:grid-cols-6">
                     <TabsTrigger value="subjects">Subjects</TabsTrigger>
                     <TabsTrigger value="chapters">Chapters</TabsTrigger>
                     <TabsTrigger value="pdfs">PDFs</TabsTrigger>
                     <TabsTrigger value="videos">Videos</TabsTrigger>
                     <TabsTrigger value="quizzes">Quizzes</TabsTrigger>
+                    <TabsTrigger value="practice">Practice</TabsTrigger>
                 </TabsList>
             </CardHeader>
 
@@ -405,6 +407,84 @@ export default function AdminPage() {
                     </CardContent>
                 </Card>
             </TabsContent>
+
+             <TabsContent value="practice" className="px-6">
+                 <Card>
+                    <CardHeader>
+                        <CardTitle>Add New Practice Questions</CardTitle>
+                        <CardDescription>Upload a CSV file or add a link for a practice set.</CardDescription>
+                    </CardHeader>
+                    <CardContent className="space-y-4 md:w-1/2">
+                        <div className="space-y-2">
+                            <Label htmlFor="practice-subject">Subject</Label>
+                            <Select>
+                                <SelectTrigger id="practice-subject">
+                                    <SelectValue placeholder="Select a subject" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {subjects.map(subject => (
+                                        <SelectItem key={subject.name} value={subject.name.toLowerCase()}>{subject.name}</SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                        </div>
+                         <div className="space-y-2">
+                            <Label htmlFor="practice-chapter">Chapter</Label>
+                            <Select>
+                                <SelectTrigger id="practice-chapter">
+                                    <SelectValue placeholder="Select a chapter" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                     {Object.entries(chapters).flatMap(([subject, chapterList]) => (
+                                        chapterList.map(chapter => (
+                                            <SelectItem key={`${subject}-${chapter}`} value={chapter.toLowerCase()}>{chapter}</SelectItem>
+                                        ))
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                        </div>
+                        <div className="space-y-2">
+                            <Label htmlFor="practice-title">Practice Set Title</Label>
+                            <Input id="practice-title" placeholder="e.g., Algebra Type 1 Practice" />
+                        </div>
+                        
+                        <RadioGroup defaultValue="file" onValueChange={(value: "file" | "url") => setPracticeUploadType(value)} className="grid grid-cols-2 gap-4">
+                            <div>
+                                <RadioGroupItem value="file" id="practice-file-option" className="peer sr-only" />
+                                <Label htmlFor="practice-file-option" className="flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary">
+                                    <Upload className="mb-2 h-6 w-6" />
+                                    File Upload
+                                </Label>
+                            </div>
+                            <div>
+                                <RadioGroupItem value="url" id="practice-url-option" className="peer sr-only" />
+                                <Label htmlFor="practice-url-option" className="flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary">
+                                    <Link className="mb-2 h-6 w-6" />
+                                    From URL
+                                </Label>
+                            </div>
+                        </RadioGroup>
+
+                        {practiceUploadType === 'file' ? (
+                            <div className="space-y-2">
+                                <Label htmlFor="practice-file">CSV File</Label>
+                                <Input id="practice-file" type="file" accept=".csv" />
+                            </div>
+                        ) : (
+                             <div className="space-y-2">
+                                <Label htmlFor="practice-url">CSV URL</Label>
+                                <Input id="practice-url" type="url" placeholder="https://example.com/practice-questions.csv" />
+                            </div>
+                        )}
+
+                        <Button className="w-full">
+                            <FileUp className="mr-2 h-4 w-4" />
+                            Add Practice Set
+                        </Button>
+                    </CardContent>
+                </Card>
+            </TabsContent>
+
         </Tabs>
       </Card>
     </div>
