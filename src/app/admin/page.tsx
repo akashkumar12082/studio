@@ -11,6 +11,8 @@ import {
     addPracticeSet,
     getQuotes, addQuotes, deleteQuote, setActiveQuote,
     updateImportantMessage, getImportantMessage,
+    addNewspaper,
+    addVocabulary,
     type Chapter, type Quote, type ImportantMessage 
 } from './actions';
 import { useToast } from "@/hooks/use-toast";
@@ -64,6 +66,8 @@ export default function AdminPage() {
     const practiceFormRef = React.useRef<HTMLFormElement>(null);
     const quoteFormRef = React.useRef<HTMLFormElement>(null);
     const messageFormRef = React.useRef<HTMLFormElement>(null);
+    const newspaperFormRef = React.useRef<HTMLFormElement>(null);
+    const vocabFormRef = React.useRef<HTMLFormElement>(null);
     const videoUploadedFormRef = React.useRef<HTMLFormElement>(null);
     const videoYtSingleFormRef = React.useRef<HTMLFormElement>(null);
     const videoYtPlaylistFormRef = React.useRef<HTMLFormElement>(null);
@@ -104,7 +108,7 @@ export default function AdminPage() {
             if (result?.error) {
                 toast({ variant: 'destructive', title: 'Error', description: result.error });
             } else {
-                toast({ title: 'Success', description: successMessage });
+                toast({ title: 'Success', description: result.message || successMessage });
                 if (formToReset !== messageFormRef) {
                     formToReset?.current?.reset();
                 }
@@ -138,14 +142,13 @@ export default function AdminPage() {
     const handleSetActiveQuote = (id: string) => handleAction(() => setActiveQuote(id), 'Active quote updated.');
     
     const handleUpdateMessage = (formData: FormData) => handleAction(() => updateImportantMessage(formData), 'Message updated successfully.', messageFormRef);
+    const handleAddNewspaper = (formData: FormData) => handleAction(() => addNewspaper(formData), 'Newspaper added successfully.', newspaperFormRef);
+    const handleAddVocabulary = (formData: FormData) => handleAction(() => addVocabulary(formData), 'Vocabulary added successfully.', vocabFormRef);
 
     const [pdfUploadType, setPdfUploadType] = useState<"file" | "url">("file");
     const [videoUploadType, setVideoUploadType] = useState<"file" | "url">("file");
     const [quizUploadType, setQuizUploadType] = useState<"file" | "url">("file");
     const [pyqUploadType, setPyqUploadType] = useState<"file" | "url">("file");
-    const [vocabUploadType, setVocabUploadType] = useState<"file" | "url">("file");
-    const [quoteUploadType, setQuoteUploadType] = useState<"text" | "file">("text");
-    const [newspaperUploadType, setNewspaperUploadType] = useState<"file" | "url">("file");
     
     const [messageType, setMessageType] = useState<"text" | "image">("text");
     useEffect(() => {
@@ -929,15 +932,16 @@ export default function AdminPage() {
             </TabsContent>
 
              <TabsContent value="vocabulary" className="px-6">
+                <form ref={vocabFormRef} action={handleAddVocabulary}>
                  <Card>
                     <CardHeader>
                         <CardTitle>Add New Vocabulary</CardTitle>
-                        <CardDescription>Upload a CSV or TXT file to a specific vocabulary section.</CardDescription>
+                        <CardDescription>Upload a CSV file to a specific vocabulary section. The CSV should have two columns: term,meaning.</CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-4 md:w-1/2">
                         <div className="space-y-2">
                             <Label htmlFor="vocab-section">Vocabulary Section</Label>
-                            <Select>
+                            <Select name="vocab-section" required>
                                 <SelectTrigger id="vocab-section">
                                     <SelectValue placeholder="Select a section" />
                                 </SelectTrigger>
@@ -945,50 +949,27 @@ export default function AdminPage() {
                                     <SelectItem value="daily-words">Daily Words</SelectItem>
                                     <SelectItem value="ows">One Word Substitutions</SelectItem>
                                     <SelectItem value="idioms">Idioms & Phrases</SelectItem>
-                                    <SelectItem value="synonyms">Synonyms</SelectItem>
-                                    <SelectItem value="antonyms">Antonyms</SelectItem>
                                 </SelectContent>
                             </Select>
                         </div>
                         
-                        <RadioGroup defaultValue="file" onValueChange={(value: "file" | "url") => setVocabUploadType(value)} className="grid grid-cols-2 gap-4 pt-2">
-                            <div>
-                                <RadioGroupItem value="file" id="vocab-file-option" className="peer sr-only" />
-                                <Label htmlFor="vocab-file-option" className="flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary">
-                                    <Upload className="mb-2 h-6 w-6" />
-                                    File Upload
-                                </Label>
-                            </div>
-                            <div>
-                                <RadioGroupItem value="url" id="vocab-url-option" className="peer sr-only" />
-                                <Label htmlFor="vocab-url-option" className="flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary">
-                                    <Link className="mb-2 h-6 w-6" />
-                                    From URL
-                                </Label>
-                            </div>
-                        </RadioGroup>
+                        <div className="space-y-2">
+                            <Label htmlFor="vocab-file">File (CSV)</Label>
+                            <Input id="vocab-file" name="vocab-file" type="file" accept=".csv" required />
+                            <p className="text-sm text-muted-foreground">URL upload is not supported for vocabulary.</p>
+                        </div>
 
-                        {vocabUploadType === 'file' ? (
-                            <div className="space-y-2">
-                                <Label htmlFor="vocab-file">File (CSV or TXT)</Label>
-                                <Input id="vocab-file" type="file" accept=".csv,.txt" />
-                            </div>
-                        ) : (
-                             <div className="space-y-2">
-                                <Label htmlFor="vocab-url">File URL (CSV or TXT)</Label>
-                                <Input id="vocab-url" type="url" placeholder="https://example.com/vocab.csv" />
-                            </div>
-                        )}
-
-                        <Button className="w-full">
-                            <SpellCheck className="mr-2 h-4 w-4" />
+                        <Button type="submit" className="w-full" disabled={isPending}>
+                            {isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <SpellCheck className="mr-2 h-4 w-4" />}
                             Add Vocabulary
                         </Button>
                     </CardContent>
                 </Card>
+                </form>
             </TabsContent>
 
             <TabsContent value="newspaper" className="px-6">
+                <form ref={newspaperFormRef} action={handleAddNewspaper}>
                  <Card>
                     <CardHeader>
                         <CardTitle>Add New Newspaper</CardTitle>
@@ -997,14 +978,15 @@ export default function AdminPage() {
                     <CardContent className="space-y-4 md:w-1/2">
                         <div className="space-y-2">
                             <Label htmlFor="newspaper-name">Newspaper Name</Label>
-                            <Input id="newspaper-name" placeholder="e.g., The Hindu - Analysis" />
+                            <Input id="newspaper-name" name="newspaper-name" placeholder="e.g., The Hindu - Analysis" required />
                         </div>
                         <div className="space-y-2">
-                            <Label htmlFor="newspaper-date">Publication Date</Label>
+                            <Label htmlFor="newspaper-date-input">Publication Date</Label>
+                            <input type="hidden" name="newspaper-date" value={newspaperDate?.toISOString()} />
                              <Popover>
                                 <PopoverTrigger asChild>
                                     <Button
-                                    id="newspaper-date"
+                                    id="newspaper-date-input"
                                     variant={"outline"}
                                     className={cn(
                                         "w-full justify-start text-left font-normal",
@@ -1026,41 +1008,19 @@ export default function AdminPage() {
                             </Popover>
                         </div>
                         
-                        <RadioGroup defaultValue="file" onValueChange={(value: "file" | "url") => setNewspaperUploadType(value)} className="grid grid-cols-2 gap-4 pt-2">
-                            <div>
-                                <RadioGroupItem value="file" id="newspaper-file-option" className="peer sr-only" />
-                                <Label htmlFor="newspaper-file-option" className="flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary">
-                                    <Upload className="mb-2 h-6 w-6" />
-                                    File Upload
-                                </Label>
-                            </div>
-                            <div>
-                                <RadioGroupItem value="url" id="newspaper-url-option" className="peer sr-only" />
-                                <Label htmlFor="newspaper-url-option" className="flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary">
-                                    <Link className="mb-2 h-6 w-6" />
-                                    From URL
-                                </Label>
-                            </div>
-                        </RadioGroup>
+                        <div className="space-y-2">
+                            <Label htmlFor="newspaper-file">PDF File</Label>
+                            <Input id="newspaper-file" name="newspaper-file" type="file" accept=".pdf" required/>
+                            <p className="text-sm text-muted-foreground">URL upload is not supported for newspapers.</p>
+                        </div>
 
-                        {newspaperUploadType === 'file' ? (
-                            <div className="space-y-2">
-                                <Label htmlFor="newspaper-file">PDF File</Label>
-                                <Input id="newspaper-file" type="file" accept=".pdf" />
-                            </div>
-                        ) : (
-                             <div className="space-y-2">
-                                <Label htmlFor="newspaper-url">PDF URL</Label>
-                                <Input id="newspaper-url" type="url" placeholder="https://example.com/newspaper.pdf" />
-                            </div>
-                        )}
-
-                        <Button className="w-full">
-                            <NewspaperIcon className="mr-2 h-4 w-4" />
+                        <Button type="submit" className="w-full" disabled={isPending}>
+                            {isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <NewspaperIcon className="mr-2 h-4 w-4" />}
                             Add Newspaper
                         </Button>
                     </CardContent>
                 </Card>
+                </form>
             </TabsContent>
 
         </Tabs>

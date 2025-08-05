@@ -2,7 +2,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { collection, addDoc, getDocs, deleteDoc, doc, query, where, getDoc, writeBatch, documentId, setDoc, Timestamp } from 'firebase/firestore';
+import { collection, addDoc, getDocs, deleteDoc, doc, query, where, getDoc, writeBatch, documentId, setDoc, Timestamp, orderBy } from 'firebase/firestore';
 import { db, storage } from '@/lib/firebase';
 import { getDownloadURL, ref, uploadBytes, deleteObject } from 'firebase/storage';
 
@@ -77,6 +77,24 @@ export interface ImportantMessage {
     imageUrl: string;
     imagePath: string;
     active: boolean;
+}
+
+export interface Newspaper {
+    id: string;
+    name: string;
+    date: Date;
+    url: string;
+    size: number;
+    storagePath: string;
+}
+
+export type VocabularyType = 'daily-words' | 'ows' | 'idioms';
+
+export interface VocabularyItem {
+    id: string;
+    type: VocabularyType;
+    term: string; // word, idiom, or the term for OWS
+    meaning: string; // mnemonic, substitute, or meaning
 }
 
 
@@ -622,6 +640,134 @@ export async function getPracticeSetQuestions(id: string): Promise<PracticeSet |
         console.error("Error getting practice set:", error);
         return null;
     }
+}
+
+export async function addNewspaper(formData: FormData) {
+    const name = formData.get('newspaper-name') as string;
+    const dateStr = formData.get('newspaper-date') as string;
+    const file = formData.get('newspaper-file') as File | null;
+
+    if (!name) return { error: "Newspaper name is required." };
+    if (!dateStr) return { error: "Publication date is required." };
+    if (!file || file.size === 0) return { error: "A PDF file is required." };
+
+    let downloadURL = '';
+    let fileSize = 0;
+    let storagePath = '';
+
+    try {
+        storagePath = `newspapers/${Date.now()}_${file.name}`;
+        const storageRef = ref(storage, storagePath);
+        const snapshot = await uploadBytes(storageRef, file);
+        downloadURL = await getDownloadURL(snapshot.ref);
+        fileSize = snapshot.metadata.size;
+    } catch (error) {
+        console.error("Error uploading newspaper to Firebase Storage:", error);
+        return { error: "Failed to upload file." };
+    }
+
+    try {
+        const newspapersCol = collection(db, 'newspapers');
+        await addDoc(newspapersCol, {
+            name,
+            date: new Date(dateStr),
+            url: downloadURL,
+            size: fileSize,
+            storagePath,
+        });
+        revalidatePath('/admin');
+        revalidatePath('/dashboard/newspaper');
+        return { success: true };
+    } catch (error) {
+        console.error("Error adding newspaper to Firestore:", error);
+        if (storagePath) {
+            const fileRef = ref(storage, storagePath);
+            await deleteObject(fileRef);
+        }
+        return { error: "Failed to add newspaper to database." };
+    }
+}
+
+
+export async function getNewspapers(): Promise<Newspaper[]> {
+    const newspapersCol = collection(db, 'newspapers');
+    const q = query(newspapersCol, orderBy("date", "desc"));
+    const snapshot = await getDocs(q);
+    return snapshot.docs.map(doc => {
+        const data = doc.data();
+        const dateTimestamp = data.date as Timestamp;
+        return {
+            id: doc.id,
+            ...data,
+            date: dateTimestamp.toDate(),
+        } as Newspaper;
+    });
+}
+
+async function parseVocabularyCsv(file: File): Promise<Omit<VocabularyItem, 'id' | 'type'>[]> {
+    const text = await file.text();
+    const rows = text.split('\n').slice(1); // Skip header
+    const items: Omit<VocabularyItem, 'id' | 'type'>[] = [];
+
+    for (const row of rows) {
+        if (!row.trim()) continue;
+        const [term, meaning] = row.split(',').map(s => s.trim());
+        if (term && meaning) {
+            items.push({ term, meaning });
+        }
+    }
+    return items;
+}
+
+export async function addVocabulary(formData: FormData) {
+    const type = formData.get('vocab-section') as VocabularyType;
+    const file = formData.get('vocab-file') as File | null;
+
+    if (!type) return { error: "Vocabulary section is required." };
+    if (!file || file.size === 0) return { error: "A CSV file is required." };
+    if (file.type !== 'text/csv') return { error: "Invalid file type. Please upload a CSV." };
+
+    try {
+        const items = await parseVocabularyCsv(file);
+        if (items.length === 0) {
+            return { error: "CSV file is empty or invalid. It needs 'term,meaning' columns." };
+        }
+
+        const vocabCol = collection(db, 'vocabulary');
+        const batch = writeBatch(db);
+        items.forEach(item => {
+            const newDocRef = doc(vocabCol);
+            batch.set(newDocRef, { ...item, type });
+        });
+        await batch.commit();
+
+        revalidatePath('/admin');
+        revalidatePath('/dashboard/vocabulary');
+        return { success: true, message: `${items.length} vocabulary items added to '${type}'.` };
+    } catch (error) {
+        console.error("Error adding vocabulary:", error);
+        return { error: "Failed to process and add vocabulary." };
+    }
+}
+
+export async function getVocabulary(): Promise<Record<VocabularyType, VocabularyItem[]>> {
+    const vocabCol = collection(db, 'vocabulary');
+    const snapshot = await getDocs(vocabCol);
+    const allItems = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as VocabularyItem));
+    
+    const grouped: Record<VocabularyType, VocabularyItem[]> = {
+        'daily-words': [],
+        'ows': [],
+        'idioms': [],
+    };
+
+    allItems.forEach(item => {
+        if (grouped[item.type]) {
+            grouped[item.type].push(item);
+        }
+    });
+
+    return grouped;
 }
     
 

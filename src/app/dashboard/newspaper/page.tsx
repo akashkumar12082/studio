@@ -1,19 +1,36 @@
 
 'use client';
 
-import { Newspaper, FileText, ExternalLink } from "lucide-react";
+import { useState, useEffect } from 'react';
+import { Newspaper, FileText, ExternalLink, Loader2 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { getNewspapers, type Newspaper as NewspaperType } from '@/app/admin/actions';
+import { format } from 'date-fns';
 
-const newspapers = [
-  { date: "August 15, 2024", name: "The Hindu - Analysis", size: "12.5 MB", url: "/pdfs/placeholder.pdf" },
-  { date: "August 14, 2024", name: "The Hindu - Analysis", size: "11.9 MB", url: "/pdfs/placeholder.pdf" },
-  { date: "August 13, 2024", name: "The Hindu - Analysis", size: "13.1 MB", url: "/pdfs/placeholder.pdf" },
-  { date: "August 12, 2024", name: "Indian Express - Explained", size: "10.5 MB", url: "/pdfs/placeholder.pdf" },
-  { date: "August 11, 2024", name: "Indian Express - Explained", size: "9.8 MB", url: "/pdfs/placeholder.pdf" },
-];
+function formatBytes(bytes: number, decimals = 2) {
+    if (bytes === 0) return '0 Bytes';
+    const k = 1024;
+    const dm = decimals < 0 ? 0 : decimals;
+    const sizes = ['Bytes', 'KB', 'MB', 'GB', 'TB'];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(dm)) + ' ' + sizes[i];
+}
+
 
 export default function DailyNewspaperPage() {
+    const [newspapers, setNewspapers] = useState<NewspaperType[]>([]);
+    const [isLoading, setIsLoading] = useState(true);
+
+    useEffect(() => {
+        const fetchNewspapers = async () => {
+            setIsLoading(true);
+            const data = await getNewspapers();
+            setNewspapers(data);
+            setIsLoading(false);
+        };
+        fetchNewspapers();
+    }, []);
 
     const openPdfInNewTab = (url: string) => {
         window.open(url, '_blank', 'noopener,noreferrer');
@@ -36,23 +53,35 @@ export default function DailyNewspaperPage() {
             <CardDescription>Read the daily newspaper analysis PDFs directly in your browser.</CardDescription>
         </CardHeader>
         <CardContent>
-            <div className="space-y-4">
-                {newspapers.map((newspaper, index) => (
-                    <div key={index} className="flex flex-col sm:flex-row items-start sm:items-center justify-between p-4 rounded-lg border bg-background hover:bg-muted/50 transition-colors">
-                        <div className="flex items-center gap-3 mb-2 sm:mb-0">
-                            <FileText className="h-5 w-5 text-primary" />
-                            <div>
-                                <p className="font-semibold">{newspaper.name}</p>
-                                <p className="text-sm text-muted-foreground">{newspaper.date} • {newspaper.size}</p>
+            {isLoading ? (
+                <div className="flex justify-center items-center h-48">
+                    <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                </div>
+            ) : newspapers.length === 0 ? (
+                <div className="text-center py-16 text-muted-foreground">
+                    <Newspaper className="mx-auto h-12 w-12 text-gray-300" />
+                    <p className="mt-4 font-semibold">No Newspapers Found</p>
+                    <p>Newspapers added from the Admin Panel will appear here.</p>
+                </div>
+            ) : (
+                <div className="space-y-4">
+                    {newspapers.map((newspaper) => (
+                        <div key={newspaper.id} className="flex flex-col sm:flex-row items-start sm:items-center justify-between p-4 rounded-lg border bg-background hover:bg-muted/50 transition-colors">
+                            <div className="flex items-center gap-3 mb-2 sm:mb-0">
+                                <FileText className="h-5 w-5 text-primary" />
+                                <div>
+                                    <p className="font-semibold">{newspaper.name}</p>
+                                    <p className="text-sm text-muted-foreground">{format(newspaper.date, 'PPP')} • {formatBytes(newspaper.size)}</p>
+                                </div>
                             </div>
+                            <Button onClick={() => openPdfInNewTab(newspaper.url)}>
+                                <ExternalLink className="mr-2 h-4 w-4" />
+                                View PDF
+                            </Button>
                         </div>
-                        <Button onClick={() => openPdfInNewTab(newspaper.url)}>
-                            <ExternalLink className="mr-2 h-4 w-4" />
-                            View PDF
-                        </Button>
-                    </div>
-                ))}
-            </div>
+                    ))}
+                </div>
+            )}
         </CardContent>
       </Card>
     </div>
