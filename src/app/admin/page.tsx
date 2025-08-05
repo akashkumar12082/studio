@@ -13,7 +13,7 @@ import {
     updateImportantMessage, getImportantMessage,
     addNewspaper,
     addVocabulary,
-    type Chapter, type Quote, type ImportantMessage 
+    type Subject, type Chapter, type Quote, type ImportantMessage 
 } from './actions';
 import { useToast } from "@/hooks/use-toast";
 import { ShieldCheck, PlusCircle, Trash2, BookOpen, Dumbbell, BrainCircuit, Youtube, FolderPlus, FileUp, Link, Upload, Quote as QuoteIcon, History, SpellCheck, UploadCloud, Video, Megaphone, Newspaper as NewspaperIcon, Calendar as CalendarIcon, FileText, Loader2 } from "lucide-react";
@@ -32,11 +32,6 @@ import { Calendar } from "@/components/ui/calendar";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
 
-interface Subject {
-  id: string;
-  name: string;
-}
-
 const defaultMessage: ImportantMessage = { 
     id: 'current',
     active: true,
@@ -53,13 +48,12 @@ export default function AdminPage() {
     const [quotes, setQuotes] = useState<Quote[]>([]);
     const [importantMessage, setImportantMessage] = useState<ImportantMessage>(defaultMessage);
 
-    const [isLoadingSubjects, setIsLoadingSubjects] = useState(true);
-    const [isLoadingChapters, setIsLoadingChapters] = useState(true);
-    const [isLoadingQuotes, setIsLoadingQuotes] = useState(true);
-    const [isLoadingMessage, setIsLoadingMessage] = useState(true);
+    const [isLoading, setIsLoading] = useState(true);
 
     const [isPending, startTransition] = useTransition();
     const { toast } = useToast();
+    
+    // Form refs
     const subjectFormRef = React.useRef<HTMLFormElement>(null);
     const chapterFormRef = React.useRef<HTMLFormElement>(null);
     const pdfFormRef = React.useRef<HTMLFormElement>(null);
@@ -72,78 +66,84 @@ export default function AdminPage() {
     const videoYtSingleFormRef = React.useRef<HTMLFormElement>(null);
     const videoYtPlaylistFormRef = React.useRef<HTMLFormElement>(null);
 
-    const fetchAllData = async () => {
-        setIsLoadingSubjects(true);
-        setIsLoadingChapters(true);
-        setIsLoadingQuotes(true);
-        setIsLoadingMessage(true);
-
-        const subjectsData = getSubjects();
-        const chaptersData = getChapters();
-        const quotesData = getQuotes();
-        const messageData = getImportantMessage();
-
-        const [subjects, chapters, quotes, message] = await Promise.all([subjectsData, chaptersData, quotesData, messageData]);
+    const fetchAllData = React.useCallback(async () => {
+        setIsLoading(true);
+        const [subjectsData, chaptersData, quotesData, messageData] = await Promise.all([
+            getSubjects(),
+            getChapters(),
+            getQuotes(),
+            getImportantMessage()
+        ]);
         
-        setSubjects(subjects);
-        setChapters(chapters);
-        setQuotes(quotes);
-        if (message) {
-            setImportantMessage(message);
-        }
-
-        setIsLoadingSubjects(false);
-        setIsLoadingChapters(false);
-        setIsLoadingQuotes(false);
-        setIsLoadingMessage(false);
-    };
+        setSubjects(subjectsData);
+        setChapters(chaptersData);
+        setQuotes(quotesData);
+        if (messageData) setImportantMessage(messageData);
+        
+        setIsLoading(false);
+    }, []);
 
     useEffect(() => {
         fetchAllData();
-    }, []);
+    }, [fetchAllData]);
 
-    const handleAction = async (action: () => Promise<any>, successMessage: string, formToReset?: React.RefObject<HTMLFormElement>) => {
+    const handleAction = async (
+        action: () => Promise<{success?: boolean; error?: string; message?: string}>, 
+        options: {
+            successMessage: string;
+            formToReset?: React.RefObject<HTMLFormElement>;
+            refetchQueries?: ('subjects' | 'chapters' | 'quotes' | 'message')[];
+        }
+    ) => {
         startTransition(async () => {
+            const { successMessage, formToReset, refetchQueries } = options;
             const result = await action();
-            if (result?.error) {
+            if (result.error) {
                 toast({ variant: 'destructive', title: 'Error', description: result.error });
             } else {
                 toast({ title: 'Success', description: result.message || successMessage });
-                if (formToReset !== messageFormRef) {
-                    formToReset?.current?.reset();
+                
+                if (formToReset && formToReset !== messageFormRef) {
+                    formToReset.current?.reset();
                 }
-                await fetchAllData();
+
+                if (refetchQueries?.includes('subjects')) getSubjects().then(setSubjects);
+                if (refetchQueries?.includes('chapters')) getChapters().then(setChapters);
+                if (refetchQueries?.includes('quotes')) getQuotes().then(setQuotes);
+                if (refetchQueries?.includes('message')) getImportantMessage().then(msg => msg && setImportantMessage(msg));
             }
         });
     }
 
-    const handleAddSubject = (formData: FormData) => handleAction(() => addSubject(formData), 'Subject added successfully.', subjectFormRef);
+    const handleAddSubject = (formData: FormData) => handleAction(() => addSubject(formData), { successMessage: 'Subject added successfully.', formToReset: subjectFormRef, refetchQueries: ['subjects'] });
     const handleDeleteSubject = (id: string) => {
         if (confirm('Are you sure? This may affect related chapters and other content.')) {
-            handleAction(() => deleteSubject(id), 'Subject deleted successfully.');
+            handleAction(() => deleteSubject(id), { successMessage: 'Subject deleted successfully.', refetchQueries: ['subjects', 'chapters'] });
         }
     }
-    const handleAddChapter = (formData: FormData) => handleAction(() => addChapter(formData), 'Chapter added successfully.', chapterFormRef);
+    
+    const handleAddChapter = (formData: FormData) => handleAction(() => addChapter(formData), { successMessage: 'Chapter added successfully.', formToReset: chapterFormRef, refetchQueries: ['chapters'] });
     const handleDeleteChapter = (id: string) => {
         if (confirm('Are you sure?')) {
-            handleAction(() => deleteChapter(id), 'Chapter deleted successfully.');
+            handleAction(() => deleteChapter(id), { successMessage: 'Chapter deleted successfully.', refetchQueries: ['chapters'] });
         }
     }
-    const handleAddPdf = (formData: FormData) => handleAction(() => addPdf(formData), 'PDF added successfully.', pdfFormRef);
-    const handleAddPracticeSet = (formData: FormData) => handleAction(() => addPracticeSet(formData), 'Practice Set added successfully.', practiceFormRef);
     
-    const handleAddVideoUploaded = (formData: FormData) => handleAction(() => addVideo(formData), 'Uploaded video added successfully.', videoUploadedFormRef);
-    const handleAddVideoYtSingle = (formData: FormData) => handleAction(() => addVideo(formData), 'YouTube video added successfully.', videoYtSingleFormRef);
-    const handleAddVideoYtPlaylist = (formData: FormData) => handleAction(() => addVideo(formData), 'YouTube playlist added successfully.', videoYtPlaylistFormRef);
-
-
-    const handleAddQuotes = (formData: FormData) => handleAction(() => addQuotes(formData), 'Quotes added successfully.', quoteFormRef);
-    const handleDeleteQuote = (id: string) => handleAction(() => deleteQuote(id), 'Quote deleted successfully.');
-    const handleSetActiveQuote = (id: string) => handleAction(() => setActiveQuote(id), 'Active quote updated.');
+    const handleAddPdf = (formData: FormData) => handleAction(() => addPdf(formData), { successMessage: 'PDF added successfully.', formToReset: pdfFormRef });
+    const handleAddPracticeSet = (formData: FormData) => handleAction(() => addPracticeSet(formData), { successMessage: 'Practice Set added successfully.', formToReset: practiceFormRef });
     
-    const handleUpdateMessage = (formData: FormData) => handleAction(() => updateImportantMessage(formData), 'Message updated successfully.', messageFormRef);
-    const handleAddNewspaper = (formData: FormData) => handleAction(() => addNewspaper(formData), 'Newspaper added successfully.', newspaperFormRef);
-    const handleAddVocabulary = (formData: FormData) => handleAction(() => addVocabulary(formData), 'Vocabulary added successfully.', vocabFormRef);
+    const handleAddVideoUploaded = (formData: FormData) => handleAction(() => addVideo(formData), { successMessage: 'Uploaded video added successfully.', formToReset: videoUploadedFormRef });
+    const handleAddVideoYtSingle = (formData: FormData) => handleAction(() => addVideo(formData), { successMessage: 'YouTube video added successfully.', formToReset: videoYtSingleFormRef });
+    const handleAddVideoYtPlaylist = (formData: FormData) => handleAction(() => addVideo(formData), { successMessage: 'YouTube playlist added successfully.', formToReset: videoYtPlaylistFormRef });
+
+    const handleAddQuotes = (formData: FormData) => handleAction(() => addQuotes(formData), { successMessage: 'Quotes added successfully.', formToReset: quoteFormRef, refetchQueries: ['quotes'] });
+    const handleDeleteQuote = (id: string) => handleAction(() => deleteQuote(id), { successMessage: 'Quote deleted successfully.', refetchQueries: ['quotes'] });
+    const handleSetActiveQuote = (id: string) => handleAction(() => setActiveQuote(id), { successMessage: 'Active quote updated.', refetchQueries: ['quotes'] });
+    
+    const handleUpdateMessage = (formData: FormData) => handleAction(() => updateImportantMessage(formData), { successMessage: 'Message updated successfully.', formToReset: messageFormRef, refetchQueries: ['message'] });
+    const handleAddNewspaper = (formData: FormData) => handleAction(() => addNewspaper(formData), { successMessage: 'Newspaper added successfully.', formToReset: newspaperFormRef });
+    const handleAddVocabulary = (formData: FormData) => handleAction(() => addVocabulary(formData), { successMessage: 'Vocabulary added successfully.', formToReset: vocabFormRef });
+
 
     const [pdfUploadType, setPdfUploadType] = useState<"file" | "url">("file");
     const [videoUploadType, setVideoUploadType] = useState<"file" | "url">("file");
@@ -196,7 +196,7 @@ export default function AdminPage() {
                         <CardDescription>Display an important message or announcement on the home page.</CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-6 md:w-1/2">
-                        {isLoadingMessage ? (
+                        {isLoading ? (
                              <div className="flex justify-center items-center h-24">
                                 <Loader2 className="h-6 w-6 animate-spin" />
                             </div>
@@ -261,7 +261,7 @@ export default function AdminPage() {
                             <CardDescription>View or remove existing subjects.</CardDescription>
                         </CardHeader>
                         <CardContent>
-                            {isLoadingSubjects ? (
+                            {isLoading ? (
                                 <div className="flex justify-center items-center h-24">
                                     <Loader2 className="h-6 w-6 animate-spin" />
                                 </div>
@@ -319,7 +319,7 @@ export default function AdminPage() {
                             <CardDescription>View or remove chapters within a subject.</CardDescription>
                         </CardHeader>
                         <CardContent>
-                             {isLoadingChapters ? (
+                             {isLoading ? (
                                 <div className="flex justify-center items-center h-24">
                                     <Loader2 className="h-6 w-6 animate-spin" />
                                 </div>
@@ -392,7 +392,7 @@ export default function AdminPage() {
                             <CardDescription>Set the active quote of the day or remove existing ones.</CardDescription>
                         </CardHeader>
                         <CardContent>
-                            {isLoadingQuotes ? (
+                            {isLoading ? (
                                 <div className="flex justify-center items-center h-24">
                                     <Loader2 className="h-6 w-6 animate-spin" />
                                 </div>
@@ -1028,3 +1028,5 @@ export default function AdminPage() {
     </div>
   );
 }
+
+    
