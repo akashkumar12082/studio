@@ -16,12 +16,13 @@ import {
   Target,
   Youtube,
   Megaphone,
+  Loader2,
 } from "lucide-react";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
-import { getActiveQuote, type Quote as QuoteType } from "@/app/admin/actions";
+import { getActiveQuote, getImportantMessage, type Quote as QuoteType, type ImportantMessage } from "@/app/admin/actions";
 
 const features = [
   {
@@ -90,32 +91,33 @@ const features = [
   },
 ];
 
-// Placeholder for important message
-const importantMessage = { 
-  active: true,
-  type: 'text', // 'text' or 'image'
-  title: 'Important Announcement', 
-  content: 'The new test series for Tier 2 will begin next Monday. Prepare well!', 
-  imageUrl: 'https://placehold.co/1200x300.png',
-  dataAiHint: 'announcement megaphone'
-};
-
 
 export default function DashboardHomePage() {
   const { user } = useAuth();
   const displayName = user?.displayName?.split(' ')[0] || 'Aspirant';
-  const [dailyQuote, setDailyQuote] = useState<string>("Loading quote...");
+  
+  const [dailyQuote, setDailyQuote] = useState<string | null>(null);
+  const [importantMessage, setImportantMessage] = useState<ImportantMessage | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    async function fetchQuote() {
-        const quote: QuoteType | null = await getActiveQuote();
+    async function fetchData() {
+        setIsLoading(true);
+        const quotePromise = getActiveQuote();
+        const messagePromise = getImportantMessage();
+        
+        const [quote, message] = await Promise.all([quotePromise, messagePromise]);
+
         if (quote) {
             setDailyQuote(quote.text);
         } else {
             setDailyQuote("The secret of getting ahead is getting started.");
         }
+        
+        setImportantMessage(message);
+        setIsLoading(false);
     }
-    fetchQuote();
+    fetchData();
   }, []);
 
   return (
@@ -127,18 +129,32 @@ export default function DashboardHomePage() {
         </p>
       </div>
 
-      {importantMessage.active && (
+      {isLoading ? (
+        <Card>
+            <CardContent className="p-6">
+                 <div className="flex items-center space-x-4">
+                    <div className="flex-shrink-0">
+                        <Loader2 className="h-8 w-8 text-primary animate-spin" />
+                    </div>
+                    <div className="flex-1 space-y-2 py-1">
+                        <div className="h-4 bg-muted rounded w-3/4 animate-pulse"></div>
+                        <div className="h-4 bg-muted rounded w-5/6 animate-pulse"></div>
+                    </div>
+                </div>
+            </CardContent>
+         </Card>
+      ) : importantMessage && importantMessage.active && (
          <Card className="overflow-hidden">
-          <CardHeader className="flex-row items-start bg-muted/50 gap-4 space-y-0">
+          <CardHeader className="flex-row items-start bg-muted/50 gap-4 space-y-0 p-4">
             <div className="bg-primary/10 p-2 rounded-md">
                 <Megaphone className="h-6 w-6 text-primary" />
             </div>
             <div className="flex-1">
-                <CardTitle>{importantMessage.title}</CardTitle>
-                {importantMessage.type === 'text' && <CardDescription>{importantMessage.content}</CardDescription>}
+                <CardTitle className="text-lg">{importantMessage.title}</CardTitle>
+                {importantMessage.type === 'text' && <CardDescription className="pt-1">{importantMessage.content}</CardDescription>}
             </div>
           </CardHeader>
-          {importantMessage.type === 'image' && (
+          {importantMessage.type === 'image' && importantMessage.imageUrl && (
              <CardContent className="p-0">
                 <Image 
                     src={importantMessage.imageUrl} 
@@ -146,7 +162,7 @@ export default function DashboardHomePage() {
                     width={1200}
                     height={300}
                     className="w-full h-auto object-cover"
-                    data-ai-hint={importantMessage.dataAiHint}
+                    data-ai-hint="announcement megaphone"
                 />
              </CardContent>
           )}
@@ -157,7 +173,7 @@ export default function DashboardHomePage() {
         <Quote className="h-5 w-5 text-amber-600 dark:text-amber-400" />
         <AlertTitle className="font-semibold text-amber-900 dark:text-amber-200">Quote of the Day</AlertTitle>
         <AlertDescription className="text-amber-800 dark:text-amber-300">
-          &ldquo;{dailyQuote}&rdquo;
+          {dailyQuote ? `“${dailyQuote}”` : "Loading quote..."}
         </AlertDescription>
       </Alert>
 

@@ -2,9 +2,9 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { collection, addDoc, getDocs, deleteDoc, doc, query, where, getDoc, writeBatch, documentId } from 'firebase/firestore';
+import { collection, addDoc, getDocs, deleteDoc, doc, query, where, getDoc, writeBatch, documentId, setDoc } from 'firebase/firestore';
 import { db, storage } from '@/lib/firebase';
-import { getDownloadURL, ref, uploadBytes } from 'firebase/storage';
+import { getDownloadURL, ref, uploadBytes, deleteObject } from 'firebase/storage';
 
 interface Subject {
   id: string;
@@ -36,6 +36,16 @@ export interface GroupedPdfs {
 export interface Quote {
     id: string;
     text: string;
+    active: boolean;
+}
+
+export interface ImportantMessage {
+    id: string;
+    title: string;
+    type: 'text' | 'image';
+    content: string;
+    imageUrl: string;
+    imagePath: string;
     active: boolean;
 }
 
@@ -307,5 +317,75 @@ export async function setActiveQuote(quoteId: string) {
     } catch (error) {
         console.error('Error setting active quote:', error);
         return { error: 'Failed to set active quote.' };
+    }
+}
+
+export async function getImportantMessage(): Promise<ImportantMessage | null> {
+    try {
+        const messageDocRef = doc(db, 'importantMessages', 'current');
+        const messageDoc = await getDoc(messageDocRef);
+        if (messageDoc.exists()) {
+            return { id: messageDoc.id, ...messageDoc.data() } as ImportantMessage;
+        }
+        return null;
+    } catch (error) {
+        console.error("Error fetching important message:", error);
+        return null;
+    }
+}
+
+export async function updateImportantMessage(formData: FormData) {
+    const title = formData.get('message-title') as string;
+    const type = formData.get('message-type') as 'text' | 'image';
+    const content = formData.get('message-content') as string;
+    const imageFile = formData.get('message-image') as File | null;
+    const active = formData.get('message-active') === 'on';
+
+    if (!title) return { error: "Message title is required." };
+    
+    try {
+        const messageDocRef = doc(db, 'importantMessages', 'current');
+        const currentMessage = await getImportantMessage();
+        
+        let imageUrl = currentMessage?.imageUrl || '';
+        let imagePath = currentMessage?.imagePath || '';
+
+        if (type === 'image' && imageFile && imageFile.size > 0) {
+            // If there's an old image, delete it
+            if (imagePath) {
+                const oldImageRef = ref(storage, imagePath);
+                try {
+                    await deleteObject(oldImageRef);
+                } catch (e) {
+                    console.warn("Could not delete old message image, it might not exist.", e);
+                }
+            }
+
+            // Upload new image
+            const newImagePath = `messages/${Date.now()}_${imageFile.name}`;
+            const storageRef = ref(storage, newImagePath);
+            const snapshot = await uploadBytes(storageRef, imageFile);
+            imageUrl = await getDownloadURL(snapshot.ref);
+            imagePath = newImagePath;
+        }
+
+        const messageData = {
+            title,
+            type,
+            content: type === 'text' ? content : '',
+            imageUrl: type === 'image' ? imageUrl : '',
+            imagePath: type === 'image' ? imagePath : '',
+            active
+        };
+
+        await setDoc(messageDocRef, messageData);
+
+        revalidatePath('/admin');
+        revalidatePath('/dashboard');
+        return { success: true };
+
+    } catch (error) {
+        console.error("Error updating important message:", error);
+        return { error: "Failed to update important message." };
     }
 }

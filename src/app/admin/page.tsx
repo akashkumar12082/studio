@@ -3,7 +3,14 @@
 
 import * as React from "react";
 import { useState, useEffect, useTransition } from "react";
-import { addSubject, getSubjects, deleteSubject, addChapter, getChapters, deleteChapter, addPdf, getQuotes, addQuotes, deleteQuote, setActiveQuote, type Chapter, type Quote } from './actions';
+import { 
+    addSubject, getSubjects, deleteSubject, 
+    addChapter, getChapters, deleteChapter, 
+    addPdf, 
+    getQuotes, addQuotes, deleteQuote, setActiveQuote,
+    updateImportantMessage, getImportantMessage,
+    type Chapter, type Quote, type ImportantMessage 
+} from './actions';
 import { useToast } from "@/hooks/use-toast";
 import { ShieldCheck, PlusCircle, Trash2, BookOpen, Dumbbell, BrainCircuit, Youtube, FolderPlus, FileUp, Link, Upload, Quote as QuoteIcon, History, SpellCheck, UploadCloud, Video, Megaphone, Newspaper as NewspaperIcon, Calendar as CalendarIcon, FileText, Loader2 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -26,21 +33,26 @@ interface Subject {
   name: string;
 }
 
-const importantMessage = { 
-  active: true,
-  type: 'text', // 'text' or 'image'
-  title: 'Important Announcement', 
-  content: 'The new test series for Tier 2 will begin next Monday. Prepare well!', 
-  imageUrl: 'https://placehold.co/1200x300.png',
+const defaultMessage: ImportantMessage = { 
+    id: 'current',
+    active: true,
+    type: 'text',
+    title: 'Important Announcement', 
+    content: 'The new test series for Tier 2 will begin next Monday. Prepare well!', 
+    imageUrl: 'https://placehold.co/1200x300.png',
+    imagePath: '',
 };
 
 export default function AdminPage() {
     const [subjects, setSubjects] = useState<Subject[]>([]);
     const [chapters, setChapters] = useState<Chapter[]>([]);
     const [quotes, setQuotes] = useState<Quote[]>([]);
+    const [importantMessage, setImportantMessage] = useState<ImportantMessage>(defaultMessage);
+
     const [isLoadingSubjects, setIsLoadingSubjects] = useState(true);
     const [isLoadingChapters, setIsLoadingChapters] = useState(true);
     const [isLoadingQuotes, setIsLoadingQuotes] = useState(true);
+    const [isLoadingMessage, setIsLoadingMessage] = useState(true);
 
     const [isPending, startTransition] = useTransition();
     const { toast } = useToast();
@@ -48,21 +60,32 @@ export default function AdminPage() {
     const chapterFormRef = React.useRef<HTMLFormElement>(null);
     const pdfFormRef = React.useRef<HTMLFormElement>(null);
     const quoteFormRef = React.useRef<HTMLFormElement>(null);
+    const messageFormRef = React.useRef<HTMLFormElement>(null);
 
     const fetchAllData = async () => {
         setIsLoadingSubjects(true);
         setIsLoadingChapters(true);
         setIsLoadingQuotes(true);
+        setIsLoadingMessage(true);
+
         const subjectsData = getSubjects();
         const chaptersData = getChapters();
         const quotesData = getQuotes();
-        const [subjects, chapters, quotes] = await Promise.all([subjectsData, chaptersData, quotesData]);
+        const messageData = getImportantMessage();
+
+        const [subjects, chapters, quotes, message] = await Promise.all([subjectsData, chaptersData, quotesData, messageData]);
+        
         setSubjects(subjects);
         setChapters(chapters);
         setQuotes(quotes);
+        if (message) {
+            setImportantMessage(message);
+        }
+
         setIsLoadingSubjects(false);
         setIsLoadingChapters(false);
         setIsLoadingQuotes(false);
+        setIsLoadingMessage(false);
     };
 
     useEffect(() => {
@@ -76,7 +99,9 @@ export default function AdminPage() {
                 toast({ variant: 'destructive', title: 'Error', description: result.error });
             } else {
                 toast({ title: 'Success', description: successMessage });
-                formToReset?.current?.reset();
+                if (formToReset !== messageFormRef) { // Don't reset message form
+                    formToReset?.current?.reset();
+                }
                 await fetchAllData();
             }
         });
@@ -100,6 +125,7 @@ export default function AdminPage() {
     const handleDeleteQuote = (id: string) => handleAction(() => deleteQuote(id), 'Quote deleted successfully.');
     const handleSetActiveQuote = (id: string) => handleAction(() => setActiveQuote(id), 'Active quote updated.');
     
+    const handleUpdateMessage = (formData: FormData) => handleAction(() => updateImportantMessage(formData), 'Message updated successfully.', messageFormRef);
 
     const [pdfUploadType, setPdfUploadType] = useState<"file" | "url">("file");
     const [videoUploadType, setVideoUploadType] = useState<"file" | "url">("file");
@@ -109,7 +135,15 @@ export default function AdminPage() {
     const [vocabUploadType, setVocabUploadType] = useState<"file" | "url">("file");
     const [quoteUploadType, setQuoteUploadType] = useState<"text" | "file">("text");
     const [newspaperUploadType, setNewspaperUploadType] = useState<"file" | "url">("file");
+    
+    // Controlled state for message type
     const [messageType, setMessageType] = useState<"text" | "image">("text");
+    useEffect(() => {
+        if (importantMessage) {
+            setMessageType(importantMessage.type);
+        }
+    }, [importantMessage]);
+
     const [newspaperDate, setNewspaperDate] = useState<Date | undefined>(new Date());
 
   return (
@@ -149,50 +183,59 @@ export default function AdminPage() {
                         <CardDescription>Display an important message or announcement on the home page.</CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-6 md:w-1/2">
-                        <div className="space-y-2">
-                             <Label htmlFor="message-title">Message Title</Label>
-                             <Input id="message-title" placeholder="e.g., Important Announcement" defaultValue={importantMessage.title} />
-                        </div>
-
-                         <RadioGroup defaultValue={messageType} onValueChange={(value: "text" | "image") => setMessageType(value)} className="grid grid-cols-2 gap-4">
-                            <div>
-                                <RadioGroupItem value="text" id="text-option" className="peer sr-only" />
-                                <Label htmlFor="text-option" className="flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary">
-                                    <QuoteIcon className="mb-2 h-6 w-6" />
-                                    Text Message
-                                </Label>
-                            </div>
-                            <div>
-                                <RadioGroupItem value="image" id="image-option" className="peer sr-only" />
-                                <Label htmlFor="image-option" className="flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary">
-                                    <Upload className="mb-2 h-6 w-6" />
-                                    Image Upload
-                                </Label>
-                            </div>
-                        </RadioGroup>
-
-                        {messageType === 'text' ? (
-                             <div className="space-y-2">
-                                <Label htmlFor="message-content">Message Content</Label>
-                                <Textarea id="message-content" placeholder="Enter the message you want to display." defaultValue={importantMessage.content} rows={4}/>
+                        {isLoadingMessage ? (
+                             <div className="flex justify-center items-center h-24">
+                                <Loader2 className="h-6 w-6 animate-spin" />
                             </div>
                         ) : (
-                             <div className="space-y-2">
-                                <Label htmlFor="message-image">Image File</Label>
-                                <Input id="message-image" type="file" accept="image/*" />
-                                <p className="text-sm text-muted-foreground">Recommended aspect ratio: 4:1 (e.g., 1200x300 pixels).</p>
+                        <form ref={messageFormRef} action={handleUpdateMessage} className="space-y-6">
+                            <div className="space-y-2">
+                                <Label htmlFor="message-title">Message Title</Label>
+                                <Input id="message-title" name="message-title" placeholder="e.g., Important Announcement" defaultValue={importantMessage.title} required/>
                             </div>
-                        )}
-                        
-                        <div className="flex items-center space-x-2">
-                            <Switch id="message-active" defaultChecked={importantMessage.active} />
-                            <Label htmlFor="message-active">Show this message on the home page</Label>
-                        </div>
 
-                        <Button className="w-full">
-                            <Megaphone className="mr-2 h-4 w-4" />
-                            Update Message
-                        </Button>
+                            <RadioGroup name="message-type" value={messageType} onValueChange={(value: "text" | "image") => setMessageType(value)} className="grid grid-cols-2 gap-4">
+                                <div>
+                                    <RadioGroupItem value="text" id="text-option" className="peer sr-only" />
+                                    <Label htmlFor="text-option" className="flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary">
+                                        <QuoteIcon className="mb-2 h-6 w-6" />
+                                        Text Message
+                                    </Label>
+                                </div>
+                                <div>
+                                    <RadioGroupItem value="image" id="image-option" className="peer sr-only" />
+                                    <Label htmlFor="image-option" className="flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary">
+                                        <Upload className="mb-2 h-6 w-6" />
+                                        Image Upload
+                                    </Label>
+                                </div>
+                            </RadioGroup>
+
+                            {messageType === 'text' ? (
+                                <div className="space-y-2">
+                                    <Label htmlFor="message-content">Message Content</Label>
+                                    <Textarea id="message-content" name="message-content" placeholder="Enter the message you want to display." defaultValue={importantMessage.content} rows={4}/>
+                                </div>
+                            ) : (
+                                <div className="space-y-2">
+                                    <Label htmlFor="message-image">Image File</Label>
+                                    <Input id="message-image" name="message-image" type="file" accept="image/*" />
+                                    <p className="text-sm text-muted-foreground">Recommended aspect ratio: 4:1. Current image will be replaced.</p>
+                                    {importantMessage.imageUrl && <img src={importantMessage.imageUrl} alt="Current message" className="mt-2 rounded-md max-h-40"/>}
+                                </div>
+                            )}
+                            
+                            <div className="flex items-center space-x-2">
+                                <Switch id="message-active" name="message-active" defaultChecked={importantMessage.active} />
+                                <Label htmlFor="message-active">Show this message on the home page</Label>
+                            </div>
+
+                            <Button type="submit" className="w-full" disabled={isPending}>
+                                {isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Megaphone className="mr-2 h-4 w-4" />}
+                                Update Message
+                            </Button>
+                        </form>
+                        )}
                     </CardContent>
                 </Card>
             </TabsContent>
