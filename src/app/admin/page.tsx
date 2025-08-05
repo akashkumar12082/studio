@@ -108,56 +108,58 @@ export default function AdminPage() {
         options: {
             successMessage: string;
             formToReset?: React.RefObject<HTMLFormElement>;
+            onSuccess?: (result: any) => void;
         }
     ) => {
         startTransition(async () => {
-            const { successMessage, formToReset } = options;
+            const { successMessage, formToReset, onSuccess } = options;
             const result = await action();
             if (result.error) {
                 toast({ variant: 'destructive', title: 'Error', description: result.error });
             } else {
                 toast({ title: 'Success', description: result.message || successMessage });
                 
-                if (formToReset && formToReset.current) {
+                if (formToReset?.current) {
                     formToReset.current.reset();
                     if(formToReset === newspaperFormRef) setNewspaperDate(new Date());
                 }
 
-                if (result.newSubject) setSubjects(prev => [...prev, result.newSubject]);
-                if (result.newChapter) setChapters(prev => [...prev, result.newChapter]);
-                if (result.newQuotes) setQuotes(prev => [...prev, ...result.newQuotes]);
-                if (formToReset === messageFormRef) getImportantMessage().then(msg => msg && setImportantMessage(msg));
+                if (onSuccess) {
+                    onSuccess(result);
+                }
             }
         });
     }
 
-    const handleAddSubject = (formData: FormData) => handleAction(() => addSubject(formData.get('subject-name') as string), { successMessage: 'Subject added successfully.', formToReset: subjectFormRef });
+    const handleAddSubject = (formData: FormData) => handleAction(() => addSubject(formData.get('subject-name') as string), { 
+        successMessage: 'Subject added successfully.', 
+        formToReset: subjectFormRef,
+        onSuccess: (result) => setSubjects(prev => [...prev, result.newSubject])
+    });
+
     const handleDeleteSubject = (id: string) => {
         if (confirm('Are you sure? This may affect related chapters and other content.')) {
-            startTransition(async () => {
-                 const result = await deleteSubject(id);
-                 if (result.error) {
-                    toast({ variant: 'destructive', title: 'Error', description: result.error });
-                 } else {
-                    toast({ title: 'Success', description: 'Subject deleted successfully.' });
+            handleAction(() => deleteSubject(id), {
+                successMessage: 'Subject deleted successfully.',
+                onSuccess: () => {
                     setSubjects(prev => prev.filter(s => s.id !== id));
                     setChapters(prev => prev.filter(c => c.subjectId !== id));
-                 }
+                }
             });
         }
     }
     
-    const handleAddChapter = (formData: FormData) => handleAction(() => addChapter(formData.get('chapter-name') as string, formData.get('subject-id') as string), { successMessage: 'Chapter added successfully.', formToReset: chapterFormRef });
+    const handleAddChapter = (formData: FormData) => handleAction(() => addChapter(formData.get('chapter-name') as string, formData.get('subject-id') as string), { 
+        successMessage: 'Chapter added successfully.', 
+        formToReset: chapterFormRef,
+        onSuccess: (result) => setChapters(prev => [...prev, result.newChapter])
+    });
+
     const handleDeleteChapter = (id: string) => {
         if (confirm('Are you sure?')) {
-            startTransition(async () => {
-                 const result = await deleteChapter(id);
-                 if (result.error) {
-                    toast({ variant: 'destructive', title: 'Error', description: result.error });
-                 } else {
-                    toast({ title: 'Success', description: 'Chapter deleted successfully.' });
-                    setChapters(prev => prev.filter(c => c.id !== id));
-                 }
+             handleAction(() => deleteChapter(id), {
+                successMessage: 'Chapter deleted successfully.',
+                onSuccess: () => setChapters(prev => prev.filter(c => c.id !== id))
             });
         }
     }
@@ -169,32 +171,34 @@ export default function AdminPage() {
     const handleAddVideoYtSingle = (formData: FormData) => handleAction(() => addVideo(formData), { successMessage: 'YouTube video added successfully.', formToReset: videoYtSingleFormRef });
     const handleAddVideoYtPlaylist = (formData: FormData) => handleAction(() => addVideo(formData), { successMessage: 'YouTube playlist added successfully.', formToReset: videoYtPlaylistFormRef });
 
-    const handleAddQuotes = (formData: FormData) => handleAction(() => addQuotes(formData.get('quote-text') as string), { successMessage: 'Quotes added successfully.', formToReset: quoteFormRef });
+    const handleAddQuotes = (formData: FormData) => handleAction(() => addQuotes(formData.get('quote-text') as string), { 
+        successMessage: 'Quotes added successfully.', 
+        formToReset: quoteFormRef,
+        onSuccess: (result) => setQuotes(prev => [...prev, ...result.newQuotes])
+    });
+
     const handleDeleteQuote = (id: string) => {
-        startTransition(async () => {
-            const result = await deleteQuote(id);
-            if (result.error) {
-                toast({ variant: 'destructive', title: 'Error', description: result.error });
-            } else {
-                toast({ title: 'Success', description: 'Quote deleted successfully.' });
-                setQuotes(prev => prev.filter(q => q.id !== id));
-            }
+        handleAction(() => deleteQuote(id), {
+            successMessage: 'Quote deleted successfully.',
+            onSuccess: () => setQuotes(prev => prev.filter(q => q.id !== id))
         });
     }
 
     const handleSetActiveQuote = (id: string) => {
-        startTransition(async () => {
-             const result = await setActiveQuote(id);
-             if (result.error) {
-                toast({ variant: 'destructive', title: 'Error', description: result.error });
-             } else {
-                toast({ title: 'Success', description: 'Active quote updated.' });
-                setQuotes(prev => prev.map(q => ({...q, active: q.id === id})));
-             }
+        handleAction(() => setActiveQuote(id), {
+             successMessage: 'Active quote updated.',
+             onSuccess: () => setQuotes(prev => prev.map(q => ({...q, active: q.id === id})))
         });
     }
     
-    const handleUpdateMessage = (formData: FormData) => handleAction(() => updateImportantMessage(formData), { successMessage: 'Message updated successfully.', formToReset: messageFormRef });
+    const handleUpdateMessage = (formData: FormData) => handleAction(() => updateImportantMessage(formData), { 
+        successMessage: 'Message updated successfully.', 
+        onSuccess: async () => {
+            const msg = await getImportantMessage();
+            if (msg) setImportantMessage(msg);
+        }
+    });
+
     const handleAddNewspaper = (formData: FormData) => handleAction(() => addNewspaper(formData), { successMessage: 'Newspaper added successfully.', formToReset: newspaperFormRef });
     const handleAddVocabulary = (formData: FormData) => handleAction(() => addVocabulary(formData), { successMessage: 'Vocabulary added successfully.', formToReset: vocabFormRef });
     
