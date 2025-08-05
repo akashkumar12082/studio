@@ -2,7 +2,7 @@
 'use client';
 
 import { useState } from "react";
-import { ShieldCheck, PlusCircle, Trash2, BookOpen, Dumbbell, BrainCircuit, Youtube, FolderPlus, FileUp, Link, Upload, Quote } from "lucide-react";
+import { ShieldCheck, PlusCircle, Trash2, BookOpen, Dumbbell, BrainCircuit, Youtube, FolderPlus, FileUp, Link, Upload, Quote, History } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
@@ -42,6 +42,7 @@ export default function AdminPage() {
     const [videoUploadType, setVideoUploadType] = useState<"file" | "url">("file");
     const [quizUploadType, setQuizUploadType] = useState<"file" | "url">("file");
     const [practiceUploadType, setPracticeUploadType] = useState<"file" | "url">("file");
+    const [pyqUploadType, setPyqUploadType] = useState<"file" | "url">("file");
 
   return (
     <div className="flex flex-col gap-6">
@@ -58,7 +59,7 @@ export default function AdminPage() {
       <Card>
         <Tabs defaultValue="subjects">
             <CardHeader>
-                <TabsList className="grid w-full grid-cols-4 md:grid-cols-7">
+                <TabsList className="grid w-full grid-cols-4 md:grid-cols-8">
                     <TabsTrigger value="subjects">Subjects</TabsTrigger>
                     <TabsTrigger value="chapters">Chapters</TabsTrigger>
                     <TabsTrigger value="quotes">Quotes</TabsTrigger>
@@ -66,6 +67,7 @@ export default function AdminPage() {
                     <TabsTrigger value="videos">Videos</TabsTrigger>
                     <TabsTrigger value="quizzes">Quizzes</TabsTrigger>
                     <TabsTrigger value="practice">Practice</TabsTrigger>
+                    <TabsTrigger value="pyqs">PYQs</TabsTrigger>
                 </TabsList>
             </CardHeader>
 
@@ -396,7 +398,7 @@ export default function AdminPage() {
                  <Card>
                     <CardHeader>
                         <CardTitle>Add New Quiz from CSV</CardTitle>
-                        <CardDescription>Upload a CSV file or add a link to create a new quiz.</CardDescription>
+                        <CardDescription>Upload a CSV file or add a link to create a new chapter-wise quiz.</CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-4 md:w-1/2">
                         <div className="space-y-2">
@@ -546,10 +548,85 @@ export default function AdminPage() {
                 </Card>
             </TabsContent>
 
+            <TabsContent value="pyqs" className="px-6">
+                 <Card>
+                    <CardHeader>
+                        <CardTitle>Add Past Year Question Paper</CardTitle>
+                        <CardDescription>Upload a full test for a specific year and exam tier.</CardDescription>
+                    </CardHeader>
+                    <CardContent className="space-y-4 md:w-1/2">
+                        <div className="grid grid-cols-2 gap-4">
+                            <div className="space-y-2">
+                                <Label htmlFor="pyq-year">Year</Label>
+                                <Input id="pyq-year" type="number" placeholder="e.g., 2023" />
+                            </div>
+                            <div className="space-y-2">
+                                <Label htmlFor="pyq-tier">Exam Tier</Label>
+                                <Select>
+                                    <SelectTrigger id="pyq-tier">
+                                        <SelectValue placeholder="Select Tier" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="tier1">Tier 1</SelectItem>
+                                        <SelectItem value="tier2">Tier 2</SelectItem>
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                        </div>
+                         <div className="space-y-2">
+                            <Label htmlFor="pyq-set-name">Set Name / Paper Name</Label>
+                            <Input id="pyq-set-name" placeholder="e.g., Tier 1 - Set 1" />
+                        </div>
+                        <div className="grid grid-cols-2 gap-4">
+                            <div className="space-y-2">
+                                <Label htmlFor="pyq-questions">No. of Questions</Label>
+                                <Input id="pyq-questions" type="number" placeholder="e.g., 100" />
+                            </div>
+                             <div className="space-y-2">
+                                <Label htmlFor="pyq-time">Time (in minutes)</Label>
+                                <Input id="pyq-time" type="number" placeholder="e.g., 60" />
+                            </div>
+                        </div>
+                        
+                        <RadioGroup defaultValue="file" onValueChange={(value: "file" | "url") => setPyqUploadType(value)} className="grid grid-cols-2 gap-4 pt-2">
+                            <div>
+                                <RadioGroupItem value="file" id="pyq-file-option" className="peer sr-only" />
+                                <Label htmlFor="pyq-file-option" className="flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary">
+                                    <Upload className="mb-2 h-6 w-6" />
+                                    File Upload
+                                </Label>
+                            </div>
+                            <div>
+                                <RadioGroupItem value="url" id="pyq-url-option" className="peer sr-only" />
+                                <Label htmlFor="pyq-url-option" className="flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary">
+                                    <Link className="mb-2 h-6 w-6" />
+                                    From URL
+                                </Label>
+                            </div>
+                        </RadioGroup>
+
+                        {pyqUploadType === 'file' ? (
+                            <div className="space-y-2">
+                                <Label htmlFor="pyq-file">CSV File</Label>
+                                <Input id="pyq-file" type="file" accept=".csv" />
+                            </div>
+                        ) : (
+                             <div className="space-y-2">
+                                <Label htmlFor="pyq-url">CSV URL</Label>
+                                <Input id="pyq-url" type="url" placeholder="https://example.com/pyq-2023-tier1.csv" />
+                            </div>
+                        )}
+
+                        <Button className="w-full">
+                            <History className="mr-2 h-4 w-4" />
+                            Add PYQ Test
+                        </Button>
+                    </CardContent>
+                </Card>
+            </TabsContent>
+
         </Tabs>
       </Card>
     </div>
   );
 }
-
-    
