@@ -1,3 +1,4 @@
+
 'use client';
 
 import * as React from 'react';
@@ -43,6 +44,7 @@ import { Button } from '@/components/ui/button';
 import { Logo } from '@/components/logo';
 import { Toaster } from '@/components/ui/toaster';
 import { BannerAd } from '@/components/banner-ad';
+import { WhatsAppSupport } from '@/components/whatsapp-support';
 
 const menuItems = [
   { href: '/dashboard', icon: LayoutGrid, label: 'Home' },
@@ -193,6 +195,7 @@ export default function DashboardLayout({
            <BannerAd />
         </footer>
       </div>
+      <WhatsAppSupport />
       <Toaster />
     </div>
   );
