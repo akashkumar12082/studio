@@ -32,13 +32,13 @@ export default function TargetTrackerPage() {
     const [newTaskDueDate, setNewTaskDueDate] = useState<Date | undefined>(undefined);
     const [activeTab, setActiveTab] = useState<TaskType>('daily');
 
-    const getTasks = (type: TaskType) => {
+    const getTasks = (type: TaskType): Task[] => {
         if (type === 'weekly') return weeklyTasks;
         if (type === 'monthly') return monthlyTasks;
         return dailyTasks;
     };
 
-    const getSetTasks = (type: TaskType) => {
+    const getSetTasks = (type: TaskType): React.Dispatch<React.SetStateAction<Task[]>> => {
         if (type === 'weekly') return setWeeklyTasks;
         if (type === 'monthly') return setMonthlyTasks;
         return setDailyTasks;
@@ -98,9 +98,8 @@ export default function TargetTrackerPage() {
 
     const toggleTask = (id: number, type: TaskType) => {
         const setTasks = getSetTasks(type);
-        const currentTasks = getTasks(type);
-        setTasks(
-            currentTasks.map(task =>
+        setTasks(prevTasks =>
+            prevTasks.map(task =>
                 task.id === id ? { ...task, done: !task.done } : task
             )
         );
@@ -108,8 +107,7 @@ export default function TargetTrackerPage() {
 
     const deleteTask = (id: number, type: TaskType) => {
         const setTasks = getSetTasks(type);
-        const currentTasks = getTasks(type);
-        setTasks(currentTasks.filter(task => task.id !== id));
+        setTasks(prevTasks => prevTasks.filter(task => task.id !== id));
     };
 
     const TaskListComponent = ({ type }: { type: TaskType }) => {
