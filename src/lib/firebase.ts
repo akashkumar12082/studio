@@ -4,7 +4,6 @@ import { initializeApp, getApps, getApp, type FirebaseApp, type FirebaseOptions 
 import { getAnalytics, isSupported } from "firebase/analytics";
 
 // Your web app's Firebase configuration
-// For Firebase JS SDK v7.20.0 and later, measurementId is optional
 const firebaseConfig: FirebaseOptions = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
   authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
@@ -18,20 +17,21 @@ const firebaseConfig: FirebaseOptions = {
 // Initialize Firebase for client-side
 let firebaseApp: FirebaseApp;
 
-// Check if we are on the client side and if all config keys are present
-if (typeof window !== 'undefined' && firebaseConfig.apiKey && firebaseConfig.projectId) {
-    if (getApps().length === 0) {
-        firebaseApp = initializeApp(firebaseConfig);
-        // Initialize Analytics if supported
-        isSupported().then(yes => {
-            if (yes) {
-                getAnalytics(firebaseApp);
-            }
-        });
-    } else {
-        firebaseApp = getApp();
+if (typeof window !== 'undefined') {
+  if (!getApps().length) {
+    // Ensure all required config values are present before initializing
+    if (firebaseConfig.apiKey && firebaseConfig.projectId) {
+      firebaseApp = initializeApp(firebaseConfig);
+      // Initialize Analytics if supported
+      isSupported().then(yes => {
+        if (yes) {
+          getAnalytics(firebaseApp);
+        }
+      });
     }
+  } else {
+    firebaseApp = getApp();
+  }
 }
-
 
 export default firebaseApp!;
