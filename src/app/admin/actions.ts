@@ -2,7 +2,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { collection, addDoc, getDocs, deleteDoc, doc, query, where, getDoc, writeBatch, documentId, setDoc } from 'firebase/firestore';
+import { collection, addDoc, getDocs, deleteDoc, doc, query, where, getDoc, writeBatch, documentId, setDoc, Timestamp } from 'firebase/firestore';
 import { db, storage } from '@/lib/firebase';
 import { getDownloadURL, ref, uploadBytes, deleteObject } from 'firebase/storage';
 
@@ -322,8 +322,16 @@ export async function addVideo(formData: FormData) {
 export async function getVideos(): Promise<Video[]> {
     const videosCol = collection(db, 'videos');
     const videoSnapshot = await getDocs(videosCol);
-    const videoList = videoSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Video));
-    return videoList.sort((a, b) => b.createdAt.toMillis() - a.createdAt.toMillis());
+    const videoList = videoSnapshot.docs.map(doc => {
+        const data = doc.data();
+        const createdAtTimestamp = data.createdAt as Timestamp;
+        return { 
+            id: doc.id,
+            ...data,
+            createdAt: createdAtTimestamp.toDate(),
+        } as Video;
+    });
+    return videoList.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
 }
 
 export async function getQuotes(): Promise<Quote[]> {
