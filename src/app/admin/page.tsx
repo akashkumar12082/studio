@@ -3,9 +3,9 @@
 
 import * as React from "react";
 import { useState, useEffect, useTransition } from "react";
-import { addSubject, getSubjects, deleteSubject, addChapter, getChapters, deleteChapter, addPdf, type Chapter } from './actions';
+import { addSubject, getSubjects, deleteSubject, addChapter, getChapters, deleteChapter, addPdf, getQuotes, addQuotes, deleteQuote, setActiveQuote, type Chapter, type Quote } from './actions';
 import { useToast } from "@/hooks/use-toast";
-import { ShieldCheck, PlusCircle, Trash2, BookOpen, Dumbbell, BrainCircuit, Youtube, FolderPlus, FileUp, Link, Upload, Quote, History, SpellCheck, UploadCloud, Video, Megaphone, Newspaper as NewspaperIcon, Calendar as CalendarIcon, FileText, Loader2 } from "lucide-react";
+import { ShieldCheck, PlusCircle, Trash2, BookOpen, Dumbbell, BrainCircuit, Youtube, FolderPlus, FileUp, Link, Upload, Quote as QuoteIcon, History, SpellCheck, UploadCloud, Video, Megaphone, Newspaper as NewspaperIcon, Calendar as CalendarIcon, FileText, Loader2 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
@@ -26,12 +26,6 @@ interface Subject {
   name: string;
 }
 
-const quotes = [
-    { text: "The secret of getting ahead is getting started.", active: true },
-    { text: "The will to win, the desire to succeed, the urge to reach your full potential... these are the keys that will unlock the door to personal excellence.", active: false },
-    { text: "Success is not final, failure is not fatal: it is the courage to continue that counts.", active: false },
-];
-
 const importantMessage = { 
   active: true,
   type: 'text', // 'text' or 'image'
@@ -43,101 +37,69 @@ const importantMessage = {
 export default function AdminPage() {
     const [subjects, setSubjects] = useState<Subject[]>([]);
     const [chapters, setChapters] = useState<Chapter[]>([]);
+    const [quotes, setQuotes] = useState<Quote[]>([]);
     const [isLoadingSubjects, setIsLoadingSubjects] = useState(true);
     const [isLoadingChapters, setIsLoadingChapters] = useState(true);
+    const [isLoadingQuotes, setIsLoadingQuotes] = useState(true);
 
     const [isPending, startTransition] = useTransition();
     const { toast } = useToast();
     const subjectFormRef = React.useRef<HTMLFormElement>(null);
     const chapterFormRef = React.useRef<HTMLFormElement>(null);
     const pdfFormRef = React.useRef<HTMLFormElement>(null);
+    const quoteFormRef = React.useRef<HTMLFormElement>(null);
 
-    const fetchSubjects = async () => {
+    const fetchAllData = async () => {
         setIsLoadingSubjects(true);
-        const data = await getSubjects();
-        setSubjects(data);
-        setIsLoadingSubjects(false);
-    }
-
-    const fetchChapters = async () => {
         setIsLoadingChapters(true);
-        const data = await getChapters();
-        setChapters(data);
+        setIsLoadingQuotes(true);
+        const subjectsData = getSubjects();
+        const chaptersData = getChapters();
+        const quotesData = getQuotes();
+        const [subjects, chapters, quotes] = await Promise.all([subjectsData, chaptersData, quotesData]);
+        setSubjects(subjects);
+        setChapters(chapters);
+        setQuotes(quotes);
+        setIsLoadingSubjects(false);
         setIsLoadingChapters(false);
-    }
+        setIsLoadingQuotes(false);
+    };
 
     useEffect(() => {
-        fetchSubjects();
-        fetchChapters();
+        fetchAllData();
     }, []);
 
-    const handleAddSubject = async (formData: FormData) => {
+    const handleAction = async (action: () => Promise<{success?: boolean; error?: string} | void>, successMessage: string, formToReset?: React.RefObject<HTMLFormElement>) => {
         startTransition(async () => {
-            const result = await addSubject(formData);
+            const result = await action();
             if (result?.error) {
                 toast({ variant: 'destructive', title: 'Error', description: result.error });
             } else {
-                toast({ title: 'Success', description: 'Subject added successfully.' });
-                subjectFormRef.current?.reset();
-                await fetchSubjects();
+                toast({ title: 'Success', description: successMessage });
+                formToReset?.current?.reset();
+                await fetchAllData();
             }
         });
-    };
+    }
 
-    const handleDeleteSubject = async (subjectId: string) => {
-        startTransition(async () => {
-            if (confirm('Are you sure you want to delete this subject? This might affect existing chapters.')) {
-                const result = await deleteSubject(subjectId);
-                if (result?.error) {
-                    toast({ variant: 'destructive', title: 'Error', description: result.error });
-                } else {
-                    toast({ title: 'Success', description: 'Subject deleted successfully.' });
-                    await Promise.all([fetchSubjects(), fetchChapters()]);
-                }
-            }
-        });
-    };
+    const handleAddSubject = (formData: FormData) => handleAction(() => addSubject(formData), 'Subject added successfully.', subjectFormRef);
+    const handleDeleteSubject = (id: string) => {
+        if (confirm('Are you sure? This may affect related chapters and other content.')) {
+            handleAction(() => deleteSubject(id), 'Subject deleted successfully.');
+        }
+    }
+    const handleAddChapter = (formData: FormData) => handleAction(() => addChapter(formData), 'Chapter added successfully.', chapterFormRef);
+    const handleDeleteChapter = (id: string) => {
+        if (confirm('Are you sure?')) {
+            handleAction(() => deleteChapter(id), 'Chapter deleted successfully.');
+        }
+    }
+    const handleAddPdf = (formData: FormData) => handleAction(() => addPdf(formData), 'PDF added successfully.', pdfFormRef);
+
+    const handleAddQuotes = (formData: FormData) => handleAction(() => addQuotes(formData), 'Quotes added successfully.', quoteFormRef);
+    const handleDeleteQuote = (id: string) => handleAction(() => deleteQuote(id), 'Quote deleted successfully.');
+    const handleSetActiveQuote = (id: string) => handleAction(() => setActiveQuote(id), 'Active quote updated.');
     
-    const handleAddChapter = async (formData: FormData) => {
-        startTransition(async () => {
-            const result = await addChapter(formData);
-            if (result?.error) {
-                toast({ variant: 'destructive', title: 'Error', description: result.error });
-            } else {
-                toast({ title: 'Success', description: 'Chapter added successfully.' });
-                chapterFormRef.current?.reset();
-                await fetchChapters();
-            }
-        });
-    };
-
-    const handleDeleteChapter = async (chapterId: string) => {
-        startTransition(async () => {
-            if (confirm('Are you sure you want to delete this chapter?')) {
-                const result = await deleteChapter(chapterId);
-                if (result?.error) {
-                    toast({ variant: 'destructive', title: 'Error', description: result.error });
-                } else {
-                    toast({ title: 'Success', description: 'Chapter deleted successfully.' });
-                    await fetchChapters();
-                }
-            }
-        });
-    };
-    
-    const handleAddPdf = async (formData: FormData) => {
-        startTransition(async () => {
-            const result = await addPdf(formData);
-            if (result?.error) {
-                toast({ variant: 'destructive', title: 'Error', description: result.error });
-            } else {
-                toast({ title: 'Success', description: 'PDF added successfully.' });
-                pdfFormRef.current?.reset();
-                // We don't need to refetch anything here as the library page will get fresh data
-            }
-        });
-    };
-
 
     const [pdfUploadType, setPdfUploadType] = useState<"file" | "url">("file");
     const [videoUploadType, setVideoUploadType] = useState<"file" | "url">("file");
@@ -196,7 +158,7 @@ export default function AdminPage() {
                             <div>
                                 <RadioGroupItem value="text" id="text-option" className="peer sr-only" />
                                 <Label htmlFor="text-option" className="flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary">
-                                    <Quote className="mb-2 h-6 w-6" />
+                                    <QuoteIcon className="mb-2 h-6 w-6" />
                                     Text Message
                                 </Label>
                             </div>
@@ -374,6 +336,11 @@ export default function AdminPage() {
                             <CardDescription>Set the active quote of the day or remove existing ones.</CardDescription>
                         </CardHeader>
                         <CardContent>
+                            {isLoadingQuotes ? (
+                                <div className="flex justify-center items-center h-24">
+                                    <Loader2 className="h-6 w-6 animate-spin" />
+                                </div>
+                            ) : (
                              <Table>
                                 <TableHeader>
                                     <TableRow>
@@ -383,12 +350,18 @@ export default function AdminPage() {
                                     </TableRow>
                                 </TableHeader>
                                 <TableBody>
-                                    {quotes.map((quote, index) => (
-                                        <TableRow key={index}>
+                                    {quotes.map((quote) => (
+                                        <TableRow key={quote.id}>
                                             <TableCell className="font-medium">"{quote.text}"</TableCell>
-                                            <TableCell><Switch checked={quote.active} /></TableCell>
+                                            <TableCell>
+                                                <Switch 
+                                                    checked={quote.active} 
+                                                    onCheckedChange={() => handleSetActiveQuote(quote.id)}
+                                                    disabled={isPending || quote.active}
+                                                />
+                                            </TableCell>
                                             <TableCell className="text-right">
-                                                <Button variant="ghost" size="icon">
+                                                <Button variant="ghost" size="icon" onClick={() => handleDeleteQuote(quote.id)} disabled={isPending}>
                                                     <Trash2 className="h-4 w-4 text-destructive" />
                                                     <span className="sr-only">Delete</span>
                                                 </Button>
@@ -397,49 +370,26 @@ export default function AdminPage() {
                                     ))}
                                 </TableBody>
                             </Table>
+                            )}
                         </CardContent>
                     </Card>
                     <Card>
                         <CardHeader>
                             <CardTitle>Add New Quotes</CardTitle>
-                            <CardDescription>Add multiple motivational quotes by writing them or uploading a file.</CardDescription>
+                            <CardDescription>Add multiple motivational quotes by writing them. File upload is not yet supported.</CardDescription>
                         </CardHeader>
                         <CardContent className="space-y-4">
-                            <RadioGroup defaultValue="text" onValueChange={(value: "text" | "file") => setQuoteUploadType(value)} className="grid grid-cols-2 gap-4">
-                                <div>
-                                    <RadioGroupItem value="text" id="quote-text-option" className="peer sr-only" />
-                                    <Label htmlFor="quote-text-option" className="flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary">
-                                        <FileText className="mb-2 h-6 w-6" />
-                                        Write Text
-                                    </Label>
-                                </div>
-                                <div>
-                                    <RadioGroupItem value="file" id="quote-file-option" className="peer sr-only" />
-                                    <Label htmlFor="quote-file-option" className="flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary">
-                                        <Upload className="mb-2 h-6 w-6" />
-                                        Upload File
-                                    </Label>
-                                </div>
-                            </RadioGroup>
-
-                            {quoteUploadType === 'text' ? (
+                            <form ref={quoteFormRef} action={handleAddQuotes} className="space-y-4">
                                 <div className="space-y-2">
                                     <Label htmlFor="quote-text">Quotes</Label>
-                                    <Textarea id="quote-text" placeholder="The secret of getting ahead is getting started.&#10;The will to win, the desire to succeed..." rows={5} />
+                                    <Textarea id="quote-text" name="quote-text" placeholder="The secret of getting ahead is getting started.&#10;The will to win, the desire to succeed..." rows={5} required/>
                                     <p className="text-sm text-muted-foreground">Enter one quote per line.</p>
                                 </div>
-                            ) : (
-                                <div className="space-y-2">
-                                    <Label htmlFor="quote-file">File (TXT or CSV)</Label>
-                                    <Input id="quote-file" type="file" accept=".txt,.csv" />
-                                    <p className="text-sm text-muted-foreground">Upload a file with one quote per line.</p>
-                                </div>
-                            )}
-
-                            <Button className="w-full">
-                                <PlusCircle className="mr-2 h-4 w-4" />
-                                Add Quotes
-                            </Button>
+                                <Button type="submit" className="w-full" disabled={isPending}>
+                                    {isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <PlusCircle className="mr-2 h-4 w-4" />}
+                                    Add Quotes
+                                </Button>
+                            </form>
                         </CardContent>
                     </Card>
                 </div>
@@ -474,7 +424,7 @@ export default function AdminPage() {
                                 </SelectTrigger>
                                 <SelectContent>
                                      {chapters.map(chapter => (
-                                        <SelectItem key={chapter.id} value={chapter.id}>{chapter.name}</SelectItem>
+                                        <SelectItem key={chapter.id} value={chapter.id}>{chapter.name} ({chapter.subjectName})</SelectItem>
                                     ))}
                                 </SelectContent>
                             </Select>

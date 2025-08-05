@@ -1,6 +1,7 @@
 
 'use client';
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import {
@@ -20,7 +21,7 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/com
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
-
+import { getActiveQuote, type Quote as QuoteType } from "@/app/admin/actions";
 
 const features = [
   {
@@ -89,15 +90,6 @@ const features = [
   },
 ];
 
-// In a real app, this would be fetched from a database.
-const quotes = [
-    { text: "The secret of getting ahead is getting started.", active: true },
-    { text: "The will to win, the desire to succeed, the urge to reach your full potential... these are the keys that will unlock the door to personal excellence.", active: false },
-    { text: "Success is not final, failure is not fatal: it is the courage to continue that counts.", active: false },
-];
-
-const dailyQuote = quotes.find(q => q.active)?.text || "The secret of getting ahead is getting started.";
-
 // Placeholder for important message
 const importantMessage = { 
   active: true,
@@ -112,6 +104,19 @@ const importantMessage = {
 export default function DashboardHomePage() {
   const { user } = useAuth();
   const displayName = user?.displayName?.split(' ')[0] || 'Aspirant';
+  const [dailyQuote, setDailyQuote] = useState<string>("Loading quote...");
+
+  useEffect(() => {
+    async function fetchQuote() {
+        const quote: QuoteType | null = await getActiveQuote();
+        if (quote) {
+            setDailyQuote(quote.text);
+        } else {
+            setDailyQuote("The secret of getting ahead is getting started.");
+        }
+    }
+    fetchQuote();
+  }, []);
 
   return (
     <div className="flex flex-col gap-6">

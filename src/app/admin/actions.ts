@@ -2,7 +2,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { collection, addDoc, getDocs, deleteDoc, doc, query, where, getDoc } from 'firebase/firestore';
+import { collection, addDoc, getDocs, deleteDoc, doc, query, where, getDoc, writeBatch, documentId } from 'firebase/firestore';
 import { db, storage } from '@/lib/firebase';
 import { getDownloadURL, ref, uploadBytes } from 'firebase/storage';
 
@@ -31,6 +31,12 @@ export interface GroupedPdfs {
     [subjectName: string]: {
         [chapterName: string]: Pdf[];
     };
+}
+
+export interface Quote {
+    id: string;
+    text: string;
+    active: boolean;
 }
 
 
@@ -80,7 +86,8 @@ export async function getChapters(): Promise<Chapter[]> {
     const chapterSnapshot = await getDocs(chaptersCol);
     const chapterList = await Promise.all(chapterSnapshot.docs.map(async (chapterDoc) => {
         const chapterData = chapterDoc.data();
-        const subjectDoc = await getDoc(doc(db, 'subjects', chapterData.subjectId));
+        const subjectDocRef = doc(db, 'subjects', chapterData.subjectId);
+        const subjectDoc = await getDoc(subjectDocRef);
         const subjectName = subjectDoc.exists() ? subjectDoc.data().name : 'Unknown';
         return { 
             id: chapterDoc.id, 
@@ -165,6 +172,9 @@ export async function addPdf(formData: FormData) {
             return { error: "A URL is required for URL upload." };
         }
         downloadURL = url;
+        // Note: We can't easily get the file size from a URL without downloading it first.
+        // We will store size as 0 for URL-based PDFs.
+        fileSize = 0;
     }
 
     try {
@@ -216,4 +226,86 @@ export async function getPdfsGroupedBySubject(): Promise<GroupedPdfs> {
     }
 
     return groupedData;
+}
+
+export async function getQuotes(): Promise<Quote[]> {
+  const quotesCol = collection(db, 'quotes');
+  const quoteSnapshot = await getDocs(quotesCol);
+  const quoteList = quoteSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Quote));
+  return quoteList;
+}
+
+export async function getActiveQuote(): Promise<Quote | null> {
+    const q = query(collection(db, "quotes"), where("active", "==", true));
+    const querySnapshot = await getDocs(q);
+    if (querySnapshot.empty) {
+        return null;
+    }
+    const doc = querySnapshot.docs[0];
+    return { id: doc.id, ...doc.data() } as Quote;
+}
+
+export async function addQuotes(formData: FormData) {
+  const quotesText = formData.get('quote-text') as string;
+  const quotes = quotesText.split('\n').map(q => q.trim()).filter(q => q !== '');
+
+  if (quotes.length === 0) {
+    return { error: 'No quotes provided.' };
+  }
+
+  try {
+    const quotesCol = collection(db, 'quotes');
+    const batch = writeBatch(db);
+    quotes.forEach(quote => {
+      const newQuoteRef = doc(quotesCol);
+      batch.set(newQuoteRef, { text: quote, active: false });
+    });
+    await batch.commit();
+    revalidatePath('/admin');
+    return { success: true };
+  } catch (error) {
+    console.error('Error adding quotes:', error);
+    return { error: 'Failed to add quotes.' };
+  }
+}
+
+export async function deleteQuote(quoteId: string) {
+    if (!quoteId) {
+        return { error: 'Invalid quote ID.' };
+    }
+    try {
+        await deleteDoc(doc(db, 'quotes', quoteId));
+        revalidatePath('/admin');
+        revalidatePath('/dashboard');
+        return { success: true };
+    } catch (error) {
+        console.error('Error deleting quote:', error);
+        return { error: 'Failed to delete quote.' };
+    }
+}
+
+export async function setActiveQuote(quoteId: string) {
+    try {
+        const quotesCol = collection(db, 'quotes');
+        const batch = writeBatch(db);
+
+        // First, find and deactivate the current active quote
+        const activeQuery = query(quotesCol, where("active", "==", true));
+        const activeSnapshot = await getDocs(activeQuery);
+        activeSnapshot.forEach(doc => {
+            batch.update(doc.ref, { active: false });
+        });
+        
+        // Then, activate the new quote
+        const newActiveRef = doc(db, 'quotes', quoteId);
+        batch.update(newActiveRef, { active: true });
+
+        await batch.commit();
+        revalidatePath('/admin');
+        revalidatePath('/dashboard');
+        return { success: true };
+    } catch (error) {
+        console.error('Error setting active quote:', error);
+        return { error: 'Failed to set active quote.' };
+    }
 }
