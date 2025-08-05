@@ -63,29 +63,34 @@ export default function PracticeZonePage() {
                         </TabsList>
                     </div>
                      <TabsContent value="chapters" className="m-0">
-                        {Object.entries(practiceData).map(([subject, chapters]) => (
-                             <Accordion type="single" collapsible className="w-full" key={subject}>
-                                {Object.entries(chapters).map(([chapter, types], index) => (
-                                <AccordionItem value={`item-${subject}-${index}`} key={chapter} className="px-6 last:border-b-0">
-                                    <AccordionTrigger>{chapter}</AccordionTrigger>
+                         <Accordion type="multiple" className="w-full">
+                            {Object.entries(practiceData).map(([subject, chapters], subjectIndex) => (
+                                <AccordionItem value={`subject-${subjectIndex}`} key={subject} className="px-6 last:border-b-0">
+                                    <AccordionTrigger className="text-lg font-semibold">{subject}</AccordionTrigger>
                                     <AccordionContent>
-                                        <div className="flex flex-col gap-2">
-                                            {types.map(type => (
-                                                <div key={type} className="flex items-center justify-between p-3 rounded-md bg-muted/50">
-                                                    <p className="font-medium">{type}</p>
-                                                     <Button asChild>
-                                                        <Link href={`/dashboard/quiz/session?title=${encodeURIComponent(`${chapter} - ${type}`)}`}>
-                                                            Start Practice
-                                                        </Link>
-                                                    </Button>
-                                                </div>
-                                            ))}
-                                        </div>
+                                        <Accordion type="multiple" className="w-full" >
+                                             {Object.entries(chapters).map(([chapter, types], chapterIndex) => (
+                                                <AccordionItem value={`chapter-${subjectIndex}-${chapterIndex}`} key={chapter} className="pl-4 border-none">
+                                                    <AccordionTrigger>{chapter}</AccordionTrigger>
+                                                    <AccordionContent className="space-y-2 pt-2">
+                                                        {types.map(type => (
+                                                            <div key={type} className="flex items-center justify-between p-3 rounded-md bg-muted/50">
+                                                                <p className="font-medium">{type}</p>
+                                                                <Button asChild>
+                                                                    <Link href={`/dashboard/quiz/session?title=${encodeURIComponent(`${chapter} - ${type}`)}`}>
+                                                                        Start Practice
+                                                                    </Link>
+                                                                </Button>
+                                                            </div>
+                                                        ))}
+                                                    </AccordionContent>
+                                                </AccordionItem>
+                                             ))}
+                                        </Accordion>
                                     </AccordionContent>
                                 </AccordionItem>
-                                ))}
-                            </Accordion>
-                        ))}
+                            ))}
+                         </Accordion>
                     </TabsContent>
                     <TabsContent value="bookmarks" className="m-0 p-0">
                          <Card>
