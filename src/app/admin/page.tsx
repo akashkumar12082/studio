@@ -2,7 +2,7 @@
 'use client';
 
 import { useState } from "react";
-import { ShieldCheck, PlusCircle, Trash2, BookOpen, Dumbbell, BrainCircuit, Youtube, FolderPlus, FileUp, Link, Upload } from "lucide-react";
+import { ShieldCheck, PlusCircle, Trash2, BookOpen, Dumbbell, BrainCircuit, Youtube, FolderPlus, FileUp, Link, Upload, Quote } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
@@ -11,6 +11,8 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Textarea } from "@/components/ui/textarea";
+import { Switch } from "@/components/ui/switch";
 
 
 // This is placeholder data. In a real application, this would come from a database.
@@ -27,6 +29,12 @@ const chapters = {
     English: ["Sentence Improvement", "Error Spotting", "Idioms & Phrases"],
     GK: ["History", "Polity", "Geography"],
 };
+
+const quotes = [
+    { text: "The secret of getting ahead is getting started.", active: true },
+    { text: "The will to win, the desire to succeed, the urge to reach your full potential... these are the keys that will unlock the door to personal excellence.", active: false },
+    { text: "Success is not final, failure is not fatal: it is the courage to continue that counts.", active: false },
+];
 
 
 export default function AdminPage() {
@@ -50,9 +58,10 @@ export default function AdminPage() {
       <Card>
         <Tabs defaultValue="subjects">
             <CardHeader>
-                <TabsList className="grid w-full grid-cols-3 md:grid-cols-6">
+                <TabsList className="grid w-full grid-cols-4 md:grid-cols-7">
                     <TabsTrigger value="subjects">Subjects</TabsTrigger>
                     <TabsTrigger value="chapters">Chapters</TabsTrigger>
+                    <TabsTrigger value="quotes">Quotes</TabsTrigger>
                     <TabsTrigger value="pdfs">PDFs</TabsTrigger>
                     <TabsTrigger value="videos">Videos</TabsTrigger>
                     <TabsTrigger value="quizzes">Quizzes</TabsTrigger>
@@ -171,6 +180,58 @@ export default function AdminPage() {
                             <Button className="w-full">
                                 <FolderPlus className="mr-2 h-4 w-4" />
                                 Add Chapter
+                            </Button>
+                        </CardContent>
+                    </Card>
+                </div>
+            </TabsContent>
+
+             <TabsContent value="quotes" className="px-6">
+                <div className="grid gap-6 md:grid-cols-2">
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>Manage Quotes</CardTitle>
+                            <CardDescription>Set the active quote of the day or remove existing ones.</CardDescription>
+                        </CardHeader>
+                        <CardContent>
+                             <Table>
+                                <TableHeader>
+                                    <TableRow>
+                                        <TableHead>Quote</TableHead>
+                                        <TableHead className="w-[100px]">Active</TableHead>
+                                        <TableHead className="text-right w-[80px]">Actions</TableHead>
+                                    </TableRow>
+                                </TableHeader>
+                                <TableBody>
+                                    {quotes.map((quote, index) => (
+                                        <TableRow key={index}>
+                                            <TableCell className="font-medium">"{quote.text}"</TableCell>
+                                            <TableCell><Switch checked={quote.active} /></TableCell>
+                                            <TableCell className="text-right">
+                                                <Button variant="ghost" size="icon">
+                                                    <Trash2 className="h-4 w-4 text-destructive" />
+                                                    <span className="sr-only">Delete</span>
+                                                </Button>
+                                            </TableCell>
+                                        </TableRow>
+                                    ))}
+                                </TableBody>
+                            </Table>
+                        </CardContent>
+                    </Card>
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>Add New Quote</CardTitle>
+                            <CardDescription>Add a new motivational quote to the collection.</CardDescription>
+                        </CardHeader>
+                        <CardContent className="space-y-4">
+                            <div className="space-y-2">
+                                <Label htmlFor="quote-text">Quote</Label>
+                                <Textarea id="quote-text" placeholder="e.g., Believe you can and you're halfway there." />
+                            </div>
+                            <Button className="w-full">
+                                <PlusCircle className="mr-2 h-4 w-4" />
+                                Add Quote
                             </Button>
                         </CardContent>
                     </Card>

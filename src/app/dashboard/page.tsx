@@ -81,7 +81,14 @@ const features = [
   },
 ];
 
-const dailyQuote = "The secret of getting ahead is getting started.";
+// In a real app, this would be fetched from a database.
+const quotes = [
+    { text: "The secret of getting ahead is getting started.", active: true },
+    { text: "The will to win, the desire to succeed, the urge to reach your full potential... these are the keys that will unlock the door to personal excellence.", active: false },
+    { text: "Success is not final, failure is not fatal: it is the courage to continue that counts.", active: false },
+];
+
+const dailyQuote = quotes.find(q => q.active)?.text || "The secret of getting ahead is getting started.";
 
 export default function DashboardHomePage() {
   return (
@@ -121,3 +128,5 @@ export default function DashboardHomePage() {
     </div>
   );
 }
+
+    
