@@ -1,9 +1,10 @@
+
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Label } from "@/components/ui/label";
-import { User, Mail, Award } from "lucide-react";
+import { User, Mail, Award, CheckSquare } from "lucide-react";
 
 export default function ProfilePage() {
   return (
@@ -56,7 +57,7 @@ export default function ProfilePage() {
                 <p className="font-bold text-lg">25</p>
               </div>
               <div className="flex justify-between items-center text-sm">
-                <p className="font-medium">Practice Sets Completed</p>
+                <p className="font-medium">Tasks Completed</p>
                 <p className="font-bold text-lg">50</p>
               </div>
             </div>
