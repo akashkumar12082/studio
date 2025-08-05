@@ -34,7 +34,6 @@ export async function aiDoubtSolver(input: AIDoubtSolverInput): Promise<AIDoubtS
 const prompt = ai.definePrompt({
   name: 'aiDoubtSolverPrompt',
   input: {schema: AIDoubtSolverInputSchema},
-  output: {schema: AIDoubtSolverOutputSchema},
   prompt: `You are an expert tutor, skilled at explaining complex topics in simple terms. A student needs help.
   
   {{#if question}}
@@ -51,7 +50,7 @@ const prompt = ai.definePrompt({
   The student has not provided a question, so rely solely on the image to understand and solve their doubt. Explain the concept or problem shown in the screenshot.
   {{/unless}}
 
-  Your task is to provide a clear, concise, and helpful explanation to solve the student's doubt.
+  Your task is to provide a clear, concise, and helpful explanation to solve the student's doubt. Directly output the explanation as plain text, without any JSON formatting.
 `,
 });
 
@@ -62,10 +61,12 @@ const aiDoubtSolverFlow = ai.defineFlow(
     outputSchema: AIDoubtSolverOutputSchema,
   },
   async input => {
-    const {output} = await prompt(input);
-    if (!output || !output.explanation) {
+    const {text} = await prompt(input);
+    const explanation = text;
+
+    if (!explanation) {
       throw new Error("The AI model did not return a valid explanation.");
     }
-    return output;
+    return { explanation };
   }
 );
