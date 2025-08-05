@@ -1,4 +1,4 @@
-import { ShieldCheck, PlusCircle, Trash2, BookOpen, Dumbbell, BrainCircuit, Youtube, FolderPlus } from "lucide-react";
+import { ShieldCheck, PlusCircle, Trash2, BookOpen, Dumbbell, BrainCircuit, Youtube, FolderPlus, FileUp } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
@@ -39,11 +39,12 @@ export default function AdminPage() {
       <Card>
         <Tabs defaultValue="subjects">
             <CardHeader>
-                <TabsList className="grid w-full grid-cols-2 md:grid-cols-4">
+                <TabsList className="grid w-full grid-cols-2 md:grid-cols-5">
                     <TabsTrigger value="subjects">Subjects</TabsTrigger>
                     <TabsTrigger value="chapters">Chapters</TabsTrigger>
                     <TabsTrigger value="pdfs">PDFs</TabsTrigger>
                     <TabsTrigger value="videos">Videos</TabsTrigger>
+                    <TabsTrigger value="quizzes">Quizzes</TabsTrigger>
                 </TabsList>
             </CardHeader>
 
@@ -261,6 +262,57 @@ export default function AdminPage() {
                         <Button className="w-full">
                             <PlusCircle className="mr-2 h-4 w-4" />
                             Add Video
+                        </Button>
+                    </CardContent>
+                </Card>
+            </TabsContent>
+
+            <TabsContent value="quizzes" className="px-6">
+                 <Card>
+                    <CardHeader>
+                        <CardTitle>Add New Quiz from CSV</CardTitle>
+                        <CardDescription>Upload a CSV file with questions to create a new quiz.</CardDescription>
+                    </CardHeader>
+                    <CardContent className="space-y-4 md:w-1/2">
+                        <div className="space-y-2">
+                            <Label htmlFor="quiz-subject">Subject</Label>
+                            <Select>
+                                <SelectTrigger id="quiz-subject">
+                                    <SelectValue placeholder="Select a subject" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {subjects.map(subject => (
+                                        <SelectItem key={subject.name} value={subject.name.toLowerCase()}>{subject.name}</SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                        </div>
+                         <div className="space-y-2">
+                            <Label htmlFor="quiz-chapter">Chapter</Label>
+                            <Select>
+                                <SelectTrigger id="quiz-chapter">
+                                    <SelectValue placeholder="Select a chapter" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                     {Object.entries(chapters).flatMap(([subject, chapterList]) => (
+                                        chapterList.map(chapter => (
+                                            <SelectItem key={`${subject}-${chapter}`} value={chapter.toLowerCase()}>{chapter}</SelectItem>
+                                        ))
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                        </div>
+                        <div className="space-y-2">
+                            <Label htmlFor="quiz-title">Quiz Title</Label>
+                            <Input id="quiz-title" placeholder="e.g., Algebra Practice Quiz 1" />
+                        </div>
+                        <div className="space-y-2">
+                            <Label htmlFor="quiz-file">CSV File</Label>
+                            <Input id="quiz-file" type="file" accept=".csv" />
+                        </div>
+                        <Button className="w-full">
+                            <FileUp className="mr-2 h-4 w-4" />
+                            Add Quiz
                         </Button>
                     </CardContent>
                 </Card>
