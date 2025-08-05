@@ -17,10 +17,10 @@ const firebaseConfig: FirebaseOptions = {
 
 // Initialize Firebase for client-side
 function createFirebaseApp(config: FirebaseOptions): FirebaseApp {
-  if (!getApps().length) {
-    return initializeApp(config);
+  if (getApps().length) {
+    return getApp();
   }
-  return getApp();
+  return initializeApp(config);
 }
 
 const firebaseApp = createFirebaseApp(firebaseConfig);
