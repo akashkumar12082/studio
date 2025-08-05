@@ -22,7 +22,9 @@ const firebaseConfig = {
 const app = !getApps().length ? initializeApp(firebaseConfig) : getApp();
 
 // Initialize Analytics if supported
-isSupported().then(yes => yes ? getAnalytics(app) : null);
+if (firebaseConfig.projectId) {
+    isSupported().then(yes => yes ? getAnalytics(app) : null);
+}
 
 
 export default app;
