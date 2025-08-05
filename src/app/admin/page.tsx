@@ -3,7 +3,7 @@
 'use client';
 
 import { useState } from "react";
-import { ShieldCheck, PlusCircle, Trash2, BookOpen, Dumbbell, BrainCircuit, Youtube, FolderPlus, FileUp, Link, Upload, Quote, History, SpellCheck, UploadCloud, Video, Megaphone } from "lucide-react";
+import { ShieldCheck, PlusCircle, Trash2, BookOpen, Dumbbell, BrainCircuit, Youtube, FolderPlus, FileUp, Link, Upload, Quote, History, SpellCheck, UploadCloud, Video, Megaphone, Newspaper as NewspaperIcon, Calendar as CalendarIcon } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
@@ -14,6 +14,10 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Calendar } from "@/components/ui/calendar";
+import { format } from "date-fns";
+import { cn } from "@/lib/utils";
 
 
 // This is placeholder data. In a real application, this would come from a database.
@@ -52,7 +56,9 @@ export default function AdminPage() {
     const [practiceUploadType, setPracticeUploadType] = useState<"file" | "url">("file");
     const [pyqUploadType, setPyqUploadType] = useState<"file" | "url">("file");
     const [vocabUploadType, setVocabUploadType] = useState<"file" | "url">("file");
+    const [newspaperUploadType, setNewspaperUploadType] = useState<"file" | "url">("file");
     const [messageType, setMessageType] = useState<"text" | "image">("text");
+    const [newspaperDate, setNewspaperDate] = useState<Date | undefined>(new Date());
 
   return (
     <div className="flex flex-col gap-6">
@@ -69,7 +75,7 @@ export default function AdminPage() {
       <Card>
         <Tabs defaultValue="subjects">
             <CardHeader>
-                <TabsList className="grid w-full grid-cols-5 md:grid-cols-10">
+                <TabsList className="grid w-full grid-cols-5 md:grid-cols-11">
                     <TabsTrigger value="messages">Messages</TabsTrigger>
                     <TabsTrigger value="subjects">Subjects</TabsTrigger>
                     <TabsTrigger value="chapters">Chapters</TabsTrigger>
@@ -80,6 +86,7 @@ export default function AdminPage() {
                     <TabsTrigger value="practice">Practice</TabsTrigger>
                     <TabsTrigger value="pyqs">PYQs</TabsTrigger>
                     <TabsTrigger value="vocabulary">Vocabulary</TabsTrigger>
+                    <TabsTrigger value="newspaper">Newspaper</TabsTrigger>
                 </TabsList>
             </CardHeader>
 
@@ -864,6 +871,81 @@ export default function AdminPage() {
                         <Button className="w-full">
                             <SpellCheck className="mr-2 h-4 w-4" />
                             Add Vocabulary
+                        </Button>
+                    </CardContent>
+                </Card>
+            </TabsContent>
+
+            <TabsContent value="newspaper" className="px-6">
+                 <Card>
+                    <CardHeader>
+                        <CardTitle>Add New Newspaper</CardTitle>
+                        <CardDescription>Upload a new newspaper analysis PDF for a specific date.</CardDescription>
+                    </CardHeader>
+                    <CardContent className="space-y-4 md:w-1/2">
+                        <div className="space-y-2">
+                            <Label htmlFor="newspaper-name">Newspaper Name</Label>
+                            <Input id="newspaper-name" placeholder="e.g., The Hindu - Analysis" />
+                        </div>
+                        <div className="space-y-2">
+                            <Label htmlFor="newspaper-date">Publication Date</Label>
+                             <Popover>
+                                <PopoverTrigger asChild>
+                                    <Button
+                                    id="newspaper-date"
+                                    variant={"outline"}
+                                    className={cn(
+                                        "w-full justify-start text-left font-normal",
+                                        !newspaperDate && "text-muted-foreground"
+                                    )}
+                                    >
+                                    <CalendarIcon className="mr-2 h-4 w-4" />
+                                    {newspaperDate ? format(newspaperDate, "PPP") : <span>Pick a date</span>}
+                                    </Button>
+                                </PopoverTrigger>
+                                <PopoverContent className="w-auto p-0">
+                                    <Calendar
+                                    mode="single"
+                                    selected={newspaperDate}
+                                    onSelect={setNewspaperDate}
+                                    initialFocus
+                                    />
+                                </PopoverContent>
+                            </Popover>
+                        </div>
+                        
+                        <RadioGroup defaultValue="file" onValueChange={(value: "file" | "url") => setNewspaperUploadType(value)} className="grid grid-cols-2 gap-4 pt-2">
+                            <div>
+                                <RadioGroupItem value="file" id="newspaper-file-option" className="peer sr-only" />
+                                <Label htmlFor="newspaper-file-option" className="flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary">
+                                    <Upload className="mb-2 h-6 w-6" />
+                                    File Upload
+                                </Label>
+                            </div>
+                            <div>
+                                <RadioGroupItem value="url" id="newspaper-url-option" className="peer sr-only" />
+                                <Label htmlFor="newspaper-url-option" className="flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary">
+                                    <Link className="mb-2 h-6 w-6" />
+                                    From URL
+                                </Label>
+                            </div>
+                        </RadioGroup>
+
+                        {newspaperUploadType === 'file' ? (
+                            <div className="space-y-2">
+                                <Label htmlFor="newspaper-file">PDF File</Label>
+                                <Input id="newspaper-file" type="file" accept=".pdf" />
+                            </div>
+                        ) : (
+                             <div className="space-y-2">
+                                <Label htmlFor="newspaper-url">PDF URL</Label>
+                                <Input id="newspaper-url" type="url" placeholder="https://example.com/newspaper.pdf" />
+                            </div>
+                        )}
+
+                        <Button className="w-full">
+                            <NewspaperIcon className="mr-2 h-4 w-4" />
+                            Add Newspaper
                         </Button>
                     </CardContent>
                 </Card>
