@@ -1,16 +1,24 @@
-import { Newspaper, FileText, Download } from "lucide-react";
+
+'use client';
+
+import { Newspaper, FileText, ExternalLink } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 
 const newspapers = [
-  { date: "August 15, 2024", name: "The Hindu - Analysis", size: "12.5 MB" },
-  { date: "August 14, 2024", name: "The Hindu - Analysis", size: "11.9 MB" },
-  { date: "August 13, 2024", name: "The Hindu - Analysis", size: "13.1 MB" },
-  { date: "August 12, 2024", name: "Indian Express - Explained", size: "10.5 MB" },
-  { date: "August 11, 2024", name: "Indian Express - Explained", size: "9.8 MB" },
+  { date: "August 15, 2024", name: "The Hindu - Analysis", size: "12.5 MB", url: "/pdfs/placeholder.pdf" },
+  { date: "August 14, 2024", name: "The Hindu - Analysis", size: "11.9 MB", url: "/pdfs/placeholder.pdf" },
+  { date: "August 13, 2024", name: "The Hindu - Analysis", size: "13.1 MB", url: "/pdfs/placeholder.pdf" },
+  { date: "August 12, 2024", name: "Indian Express - Explained", size: "10.5 MB", url: "/pdfs/placeholder.pdf" },
+  { date: "August 11, 2024", name: "Indian Express - Explained", size: "9.8 MB", url: "/pdfs/placeholder.pdf" },
 ];
 
 export default function DailyNewspaperPage() {
+
+    const openPdfInNewTab = (url: string) => {
+        window.open(url, '_blank', 'noopener,noreferrer');
+    };
+
   return (
     <div className="flex flex-col gap-6">
       <div className="flex items-center gap-3">
@@ -25,7 +33,7 @@ export default function DailyNewspaperPage() {
       <Card>
         <CardHeader>
             <CardTitle>Recent Uploads</CardTitle>
-            <CardDescription>Download the daily newspaper analysis PDFs.</CardDescription>
+            <CardDescription>Read the daily newspaper analysis PDFs directly in your browser.</CardDescription>
         </CardHeader>
         <CardContent>
             <div className="space-y-4">
@@ -38,9 +46,9 @@ export default function DailyNewspaperPage() {
                                 <p className="text-sm text-muted-foreground">{newspaper.date} • {newspaper.size}</p>
                             </div>
                         </div>
-                        <Button>
-                            <Download className="mr-2 h-4 w-4" />
-                            Download
+                        <Button onClick={() => openPdfInNewTab(newspaper.url)}>
+                            <ExternalLink className="mr-2 h-4 w-4" />
+                            View PDF
                         </Button>
                     </div>
                 ))}
