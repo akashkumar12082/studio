@@ -35,8 +35,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signInWithGoogle = async () => {
     const authInstance = getAuth(firebaseApp);
-    setLoading(true);
     const googleProvider = new GoogleAuthProvider();
+    setLoading(true);
     try {
       await signInWithPopup(authInstance, googleProvider);
       // onAuthStateChanged will handle the user state update and navigation
@@ -58,7 +58,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
        console.error("Error signing out:", error);
     } finally {
        // onAuthStateChanged will set user to null, and loading will be handled there.
-       // setLoading(false);
     }
   };
 
