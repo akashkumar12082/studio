@@ -20,6 +20,11 @@ const practiceData = {
         "Sentence Improvement": ["Type 1: Tense-based", "Type 2: Preposition-based"],
         "Error Spotting": ["Type 1: Subject-Verb Agreement", "Type 2: Article Errors"],
     },
+    GK: {
+        History: ["Type 1: Ancient History", "Type 2: Medieval History", "Type 3: Modern History"],
+        Polity: ["Type 1: Articles & Schedules", "Type 2: Amendments & Acts"],
+        Geography: ["Type 1: Indian Geography", "Type 2: World Geography"],
+    },
 };
 
 // Placeholder bookmarked questions. In a real app, this would be fetched from user data.
