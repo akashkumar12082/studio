@@ -6,7 +6,8 @@ import { useState, useEffect, useTransition } from "react";
 import { 
     addSubject, getSubjects, deleteSubject, 
     addChapter, getChapters, deleteChapter, 
-    addPdf, 
+    addPdf,
+    addVideo,
     getQuotes, addQuotes, deleteQuote, setActiveQuote,
     updateImportantMessage, getImportantMessage,
     type Chapter, type Quote, type ImportantMessage 
@@ -61,6 +62,9 @@ export default function AdminPage() {
     const pdfFormRef = React.useRef<HTMLFormElement>(null);
     const quoteFormRef = React.useRef<HTMLFormElement>(null);
     const messageFormRef = React.useRef<HTMLFormElement>(null);
+    const videoUploadedFormRef = React.useRef<HTMLFormElement>(null);
+    const videoYtSingleFormRef = React.useRef<HTMLFormElement>(null);
+    const videoYtPlaylistFormRef = React.useRef<HTMLFormElement>(null);
 
     const fetchAllData = async () => {
         setIsLoadingSubjects(true);
@@ -92,14 +96,14 @@ export default function AdminPage() {
         fetchAllData();
     }, []);
 
-    const handleAction = async (action: () => Promise<{success?: boolean; error?: string} | void>, successMessage: string, formToReset?: React.RefObject<HTMLFormElement>) => {
+    const handleAction = async (action: () => Promise<any>, successMessage: string, formToReset?: React.RefObject<HTMLFormElement>) => {
         startTransition(async () => {
             const result = await action();
             if (result?.error) {
                 toast({ variant: 'destructive', title: 'Error', description: result.error });
             } else {
                 toast({ title: 'Success', description: successMessage });
-                if (formToReset !== messageFormRef) { // Don't reset message form
+                if (formToReset !== messageFormRef) {
                     formToReset?.current?.reset();
                 }
                 await fetchAllData();
@@ -120,6 +124,11 @@ export default function AdminPage() {
         }
     }
     const handleAddPdf = (formData: FormData) => handleAction(() => addPdf(formData), 'PDF added successfully.', pdfFormRef);
+    
+    const handleAddVideoUploaded = (formData: FormData) => handleAction(() => addVideo(formData), 'Uploaded video added successfully.', videoUploadedFormRef);
+    const handleAddVideoYtSingle = (formData: FormData) => handleAction(() => addVideo(formData), 'YouTube video added successfully.', videoYtSingleFormRef);
+    const handleAddVideoYtPlaylist = (formData: FormData) => handleAction(() => addVideo(formData), 'YouTube playlist added successfully.', videoYtPlaylistFormRef);
+
 
     const handleAddQuotes = (formData: FormData) => handleAction(() => addQuotes(formData), 'Quotes added successfully.', quoteFormRef);
     const handleDeleteQuote = (id: string) => handleAction(() => deleteQuote(id), 'Quote deleted successfully.');
@@ -136,7 +145,6 @@ export default function AdminPage() {
     const [quoteUploadType, setQuoteUploadType] = useState<"text" | "file">("text");
     const [newspaperUploadType, setNewspaperUploadType] = useState<"file" | "url">("file");
     
-    // Controlled state for message type
     const [messageType, setMessageType] = useState<"text" | "image">("text");
     useEffect(() => {
         if (importantMessage) {
@@ -523,182 +531,191 @@ export default function AdminPage() {
                     <TabsTrigger value="youtube-playlists"><Youtube className="mr-2 h-4 w-4"/>YouTube Playlists</TabsTrigger>
                   </TabsList>
                   <TabsContent value="uploaded-lectures" className="mt-4">
-                     <Card>
-                        <CardHeader>
-                            <CardTitle>Add New Uploaded Lecture</CardTitle>
-                            <CardDescription>Upload a new video lecture file or add a direct link.</CardDescription>
-                        </CardHeader>
-                        <CardContent className="space-y-4 md:w-1/2">
-                            <div className="space-y-2">
-                                <Label htmlFor="video-subject">Subject</Label>
-                                <Select>
-                                    <SelectTrigger id="video-subject">
-                                        <SelectValue placeholder="Select a subject" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        {subjects.map(subject => (
-                                            <SelectItem key={subject.id} value={subject.id}>{subject.name}</SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-                            </div>
-                             <div className="space-y-2">
-                                <Label htmlFor="video-chapter">Chapter</Label>
-                                <Select>
-                                    <SelectTrigger id="video-chapter">
-                                        <SelectValue placeholder="Select a chapter" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                         {chapters.map(chapter => (
-                                            <SelectItem key={chapter.id} value={chapter.id}>{chapter.name}</SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-                            </div>
-                            <div className="space-y-2">
-                                <Label htmlFor="video-title">Video Title</Label>
-                                <Input id="video-title" placeholder="e.g., Introduction to Syllogism" />
-                            </div>
-                            
-                            <RadioGroup defaultValue="file" onValueChange={(value: "file" | "url") => setVideoUploadType(value)} className="grid grid-cols-2 gap-4">
-                                <div>
-                                    <RadioGroupItem value="file" id="video-file-option" className="peer sr-only" />
-                                    <Label htmlFor="video-file-option" className="flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary">
-                                        <Upload className="mb-2 h-6 w-6" />
-                                        File Upload
-                                    </Label>
-                                </div>
-                                <div>
-                                    <RadioGroupItem value="url" id="video-url-option" className="peer sr-only" />
-                                    <Label htmlFor="video-url-option" className="flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary">
-                                        <Link className="mb-2 h-6 w-6" />
-                                        From URL
-                                    </Label>
-                                </div>
-                            </RadioGroup>
-
-                             {videoUploadType === 'file' ? (
+                     <form ref={videoUploadedFormRef} action={handleAddVideoUploaded}>
+                        <input type="hidden" name="video-type" value="uploaded" />
+                         <Card>
+                            <CardHeader>
+                                <CardTitle>Add New Uploaded Lecture</CardTitle>
+                                <CardDescription>Upload a new video lecture file or add a direct link.</CardDescription>
+                            </CardHeader>
+                            <CardContent className="space-y-4 md:w-1/2">
                                 <div className="space-y-2">
-                                    <Label htmlFor="video-file">Video File</Label>
-                                    <Input id="video-file" type="file" accept="video/*" />
+                                    <Label htmlFor="uploaded-video-subject">Subject</Label>
+                                    <Select name="video-subject" required>
+                                        <SelectTrigger id="uploaded-video-subject">
+                                            <SelectValue placeholder="Select a subject" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            {subjects.map(subject => (
+                                                <SelectItem key={subject.id} value={subject.id}>{subject.name}</SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
                                 </div>
-                            ) : (
-                                 <div className="space-y-2">
-                                    <Label htmlFor="video-url">Video URL</Label>
-                                    <Input id="video-url" type="url" placeholder="https://example.com/video.mp4" />
+                                <div className="space-y-2">
+                                    <Label htmlFor="uploaded-video-chapter">Chapter</Label>
+                                    <Select name="video-chapter" required>
+                                        <SelectTrigger id="uploaded-video-chapter">
+                                            <SelectValue placeholder="Select a chapter" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            {chapters.map(chapter => (
+                                                <SelectItem key={chapter.id} value={chapter.id}>{chapter.name} ({chapter.subjectName})</SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
                                 </div>
-                            )}
+                                <div className="space-y-2">
+                                    <Label htmlFor="uploaded-video-title">Video Title</Label>
+                                    <Input id="uploaded-video-title" name="video-title" placeholder="e.g., Introduction to Syllogism" required/>
+                                </div>
+                                
+                                <RadioGroup name="upload-type" defaultValue="file" onValueChange={(value: "file" | "url") => setVideoUploadType(value)} className="grid grid-cols-2 gap-4">
+                                    <div>
+                                        <RadioGroupItem value="file" id="video-file-option" className="peer sr-only" />
+                                        <Label htmlFor="video-file-option" className="flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary">
+                                            <Upload className="mb-2 h-6 w-6" />
+                                            File Upload
+                                        </Label>
+                                    </div>
+                                    <div>
+                                        <RadioGroupItem value="url" id="video-url-option" className="peer sr-only" />
+                                        <Label htmlFor="video-url-option" className="flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary">
+                                            <Link className="mb-2 h-6 w-6" />
+                                            From URL
+                                        </Label>
+                                    </div>
+                                </RadioGroup>
 
-                            <Button className="w-full">
-                                <PlusCircle className="mr-2 h-4 w-4" />
-                                Add Video
-                            </Button>
-                        </CardContent>
-                    </Card>
+                                {videoUploadType === 'file' ? (
+                                    <div className="space-y-2">
+                                        <Label htmlFor="video-file">Video File</Label>
+                                        <Input id="video-file" name="video-file" type="file" accept="video/*" />
+                                    </div>
+                                ) : (
+                                    <div className="space-y-2">
+                                        <Label htmlFor="video-url">Video URL</Label>
+                                        <Input id="video-url" name="video-url" type="url" placeholder="https://example.com/video.mp4" />
+                                    </div>
+                                )}
+
+                                <Button type="submit" className="w-full" disabled={isPending}>
+                                    {isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <PlusCircle className="mr-2 h-4 w-4" />}
+                                    Add Video
+                                </Button>
+                            </CardContent>
+                        </Card>
+                     </form>
                   </TabsContent>
                   <TabsContent value="youtube-videos" className="mt-4">
-                     <Card>
-                        <CardHeader>
-                            <CardTitle>Add Single YouTube Video</CardTitle>
-                            <CardDescription>Add a link to a single YouTube video for a specific chapter.</CardDescription>
-                        </CardHeader>
-                        <CardContent className="space-y-4 md:w-1/2">
-                           <div className="space-y-2">
-                                <Label htmlFor="yt-single-subject">Subject</Label>
-                                <Select>
-                                    <SelectTrigger id="yt-single-subject">
-                                        <SelectValue placeholder="Select a subject" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        {subjects.map(subject => (
-                                            <SelectItem key={subject.id} value={subject.id}>{subject.name}</SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-                            </div>
-                             <div className="space-y-2">
-                                <Label htmlFor="yt-single-chapter">Chapter</Label>
-                                <Select>
-                                    <SelectTrigger id="yt-single-chapter">
-                                        <SelectValue placeholder="Select a chapter" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                         {chapters.map(chapter => (
-                                            <SelectItem key={chapter.id} value={chapter.id}>{chapter.name}</SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-                            </div>
+                     <form ref={videoYtSingleFormRef} action={handleAddVideoYtSingle}>
+                        <input type="hidden" name="video-type" value="youtube-single" />
+                        <Card>
+                            <CardHeader>
+                                <CardTitle>Add Single YouTube Video</CardTitle>
+                                <CardDescription>Add a link to a single YouTube video for a specific chapter.</CardDescription>
+                            </CardHeader>
+                            <CardContent className="space-y-4 md:w-1/2">
                             <div className="space-y-2">
-                                <Label htmlFor="yt-single-title">Video Title</Label>
-                                <Input id="yt-single-title" placeholder="e.g., How to solve Syllogism questions" />
-                            </div>
-                            <div className="space-y-2">
-                                <Label htmlFor="yt-single-url">Video URL</Label>
-                                <Input id="yt-single-url" type="url" placeholder="https://youtube.com/watch?v=..." />
-                            </div>
-                             <div className="space-y-2">
-                                <Label htmlFor="yt-single-creator">Creator Name</Label>
-                                <Input id="yt-single-creator" placeholder="e.g., SSC Masters" />
-                            </div>
-                            <Button className="w-full">
-                                <PlusCircle className="mr-2 h-4 w-4" />
-                                Add Single Video
-                            </Button>
-                        </CardContent>
-                    </Card>
+                                    <Label htmlFor="yt-single-subject">Subject</Label>
+                                    <Select name="video-subject" required>
+                                        <SelectTrigger id="yt-single-subject">
+                                            <SelectValue placeholder="Select a subject" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            {subjects.map(subject => (
+                                                <SelectItem key={subject.id} value={subject.id}>{subject.name}</SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                </div>
+                                <div className="space-y-2">
+                                    <Label htmlFor="yt-single-chapter">Chapter</Label>
+                                    <Select name="video-chapter" required>
+                                        <SelectTrigger id="yt-single-chapter">
+                                            <SelectValue placeholder="Select a chapter" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            {chapters.map(chapter => (
+                                                <SelectItem key={chapter.id} value={chapter.id}>{chapter.name} ({chapter.subjectName})</SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                </div>
+                                <div className="space-y-2">
+                                    <Label htmlFor="yt-single-title">Video Title</Label>
+                                    <Input id="yt-single-title" name="video-title" placeholder="e.g., How to solve Syllogism questions" required/>
+                                </div>
+                                <div className="space-y-2">
+                                    <Label htmlFor="yt-single-url">Video URL</Label>
+                                    <Input id="yt-single-url" name="video-url" type="url" placeholder="https://youtube.com/watch?v=..." required/>
+                                </div>
+                                <div className="space-y-2">
+                                    <Label htmlFor="yt-single-creator">Creator Name</Label>
+                                    <Input id="yt-single-creator" name="video-creator" placeholder="e.g., SSC Masters" />
+                                </div>
+                                <Button type="submit" className="w-full" disabled={isPending}>
+                                    {isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <PlusCircle className="mr-2 h-4 w-4" />}
+                                    Add Single Video
+                                </Button>
+                            </CardContent>
+                        </Card>
+                     </form>
                   </TabsContent>
                   <TabsContent value="youtube-playlists" className="mt-4">
-                     <Card>
-                        <CardHeader>
-                            <CardTitle>Add New YouTube Playlist</CardTitle>
-                            <CardDescription>Add a link to a YouTube playlist for a specific chapter.</CardDescription>
-                        </CardHeader>
-                        <CardContent className="space-y-4 md:w-1/2">
-                           <div className="space-y-2">
-                                <Label htmlFor="yt-subject">Subject</Label>
-                                <Select>
-                                    <SelectTrigger id="yt-subject">
-                                        <SelectValue placeholder="Select a subject" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        {subjects.map(subject => (
-                                            <SelectItem key={subject.id} value={subject.id}>{subject.name}</SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-                            </div>
-                             <div className="space-y-2">
-                                <Label htmlFor="yt-chapter">Chapter / Category</Label>
-                                <Select>
-                                    <SelectTrigger id="yt-chapter">
-                                        <SelectValue placeholder="Select a chapter or category" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                         {chapters.map(chapter => (
-                                            <SelectItem key={chapter.id} value={chapter.id}>{chapter.name}</SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-                            </div>
+                     <form ref={videoYtPlaylistFormRef} action={handleAddVideoYtPlaylist}>
+                        <input type="hidden" name="video-type" value="youtube-playlist" />
+                        <Card>
+                            <CardHeader>
+                                <CardTitle>Add New YouTube Playlist</CardTitle>
+                                <CardDescription>Add a link to a YouTube playlist for a specific chapter.</CardDescription>
+                            </CardHeader>
+                            <CardContent className="space-y-4 md:w-1/2">
                             <div className="space-y-2">
-                                <Label htmlFor="yt-playlist-name">Playlist Name</Label>
-                                <Input id="yt-playlist-name" placeholder="e.g., Complete Maths for SSC" />
-                            </div>
-                            <div className="space-y-2">
-                                <Label htmlFor="yt-playlist-url">Playlist URL</Label>
-                                <Input id="yt-playlist-url" type="url" placeholder="https://youtube.com/playlist?list=..." />
-                            </div>
-                             <div className="space-y-2">
-                                <Label htmlFor="yt-creator">Creator Name</Label>
-                                <Input id="yt-creator" placeholder="e.g., Gagan Pratap" />
-                            </div>
-                            <Button className="w-full">
-                                <PlusCircle className="mr-2 h-4 w-4" />
-                                Add Playlist
-                            </Button>
-                        </CardContent>
-                    </Card>
+                                    <Label htmlFor="yt-playlist-subject">Subject</Label>
+                                    <Select name="video-subject" required>
+                                        <SelectTrigger id="yt-playlist-subject">
+                                            <SelectValue placeholder="Select a subject" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            {subjects.map(subject => (
+                                                <SelectItem key={subject.id} value={subject.id}>{subject.name}</SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                </div>
+                                <div className="space-y-2">
+                                    <Label htmlFor="yt-playlist-chapter">Chapter</Label>
+                                    <Select name="video-chapter" required>
+                                        <SelectTrigger id="yt-playlist-chapter">
+                                            <SelectValue placeholder="Select a chapter" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            {chapters.map(chapter => (
+                                                <SelectItem key={chapter.id} value={chapter.id}>{chapter.name} ({chapter.subjectName})</SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                </div>
+                                <div className="space-y-2">
+                                    <Label htmlFor="yt-playlist-name">Playlist Name</Label>
+                                    <Input id="yt-playlist-name" name="video-title" placeholder="e.g., Complete Maths for SSC" required/>
+                                </div>
+                                <div className="space-y-2">
+                                    <Label htmlFor="yt-playlist-url">Playlist URL</Label>
+                                    <Input id="yt-playlist-url" name="video-url" type="url" placeholder="https://youtube.com/playlist?list=..." required/>
+                                </div>
+                                <div className="space-y-2">
+                                    <Label htmlFor="yt-creator">Creator Name</Label>
+                                    <Input id="yt-creator" name="video-creator" placeholder="e.g., Gagan Pratap" />
+                                </div>
+                                <Button type="submit" className="w-full" disabled={isPending}>
+                                    {isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <PlusCircle className="mr-2 h-4 w-4" />}
+                                    Add Playlist
+                                </Button>
+                            </CardContent>
+                        </Card>
+                     </form>
                   </TabsContent>
                 </Tabs>
             </TabsContent>

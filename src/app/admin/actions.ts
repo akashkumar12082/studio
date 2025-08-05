@@ -27,6 +27,18 @@ export interface Pdf {
     size: number; // in bytes
 }
 
+export interface Video {
+    id: string;
+    title: string;
+    subjectId: string;
+    chapterId: string;
+    type: 'uploaded' | 'youtube-single' | 'youtube-playlist';
+    url: string;
+    storagePath?: string; // For uploaded files, to handle deletion
+    creator?: string; // For YouTube videos
+    createdAt: Date;
+}
+
 export interface GroupedPdfs {
     [subjectName: string]: {
         [chapterName: string]: Pdf[];
@@ -40,7 +52,7 @@ export interface Quote {
 }
 
 export interface ImportantMessage {
-    id: string;
+    id:string;
     title: string;
     type: 'text' | 'image';
     content: string;
@@ -82,6 +94,8 @@ export async function deleteSubject(subjectId: string) {
     }
 
     try {
+        // Here you might want to also delete related chapters, pdfs, videos etc.
+        // For simplicity, we'll just delete the subject for now.
         await deleteDoc(doc(db, 'subjects', subjectId));
         revalidatePath('/admin');
         return { success: true };
@@ -96,9 +110,14 @@ export async function getChapters(): Promise<Chapter[]> {
     const chapterSnapshot = await getDocs(chaptersCol);
     const chapterList = await Promise.all(chapterSnapshot.docs.map(async (chapterDoc) => {
         const chapterData = chapterDoc.data();
-        const subjectDocRef = doc(db, 'subjects', chapterData.subjectId);
-        const subjectDoc = await getDoc(subjectDocRef);
-        const subjectName = subjectDoc.exists() ? subjectDoc.data().name : 'Unknown';
+        let subjectName = 'Unknown';
+        try {
+            const subjectDocRef = doc(db, 'subjects', chapterData.subjectId);
+            const subjectDoc = await getDoc(subjectDocRef);
+            subjectName = subjectDoc.exists() ? subjectDoc.data().name : 'Unknown';
+        } catch (e) {
+            console.error("Could not fetch subject for chapter", chapterDoc.id, e);
+        }
         return { 
             id: chapterDoc.id, 
             name: chapterData.name,
@@ -163,13 +182,15 @@ export async function addPdf(formData: FormData) {
     
     let downloadURL = '';
     let fileSize = 0;
+    let storagePath = '';
 
     if (uploadType === 'file') {
         if (!file || file.size === 0) {
             return { error: "A file is required for file upload." };
         }
         try {
-            const storageRef = ref(storage, `pdfs/${Date.now()}_${file.name}`);
+            storagePath = `pdfs/${Date.now()}_${file.name}`;
+            const storageRef = ref(storage, storagePath);
             const snapshot = await uploadBytes(storageRef, file);
             downloadURL = await getDownloadURL(snapshot.ref);
             fileSize = snapshot.metadata.size;
@@ -182,8 +203,6 @@ export async function addPdf(formData: FormData) {
             return { error: "A URL is required for URL upload." };
         }
         downloadURL = url;
-        // Note: We can't easily get the file size from a URL without downloading it first.
-        // We will store size as 0 for URL-based PDFs.
         fileSize = 0;
     }
 
@@ -195,6 +214,7 @@ export async function addPdf(formData: FormData) {
             chapterId,
             url: downloadURL,
             size: fileSize,
+            storagePath: storagePath || '',
             createdAt: new Date(),
         });
         revalidatePath('/admin');
@@ -236,6 +256,74 @@ export async function getPdfsGroupedBySubject(): Promise<GroupedPdfs> {
     }
 
     return groupedData;
+}
+
+export async function addVideo(formData: FormData) {
+    const videoType = formData.get('video-type') as 'uploaded' | 'youtube-single' | 'youtube-playlist';
+    const subjectId = formData.get('video-subject') as string;
+    const chapterId = formData.get('video-chapter') as string;
+    const title = formData.get('video-title') as string;
+    
+    if (!title) return { error: "Video Title is required." };
+    if (!subjectId) return { error: "Subject is required." };
+    if (!chapterId) return { error: "Chapter is required." };
+
+    let videoUrl = '';
+    let storagePath = '';
+    let creator = '';
+
+    if (videoType === 'uploaded') {
+        const uploadType = formData.get('upload-type') as 'file' | 'url';
+        if (uploadType === 'file') {
+            const file = formData.get('video-file') as File | null;
+            if (!file || file.size === 0) return { error: "A file is required for file upload." };
+            try {
+                storagePath = `videos/${Date.now()}_${file.name}`;
+                const storageRef = ref(storage, storagePath);
+                const snapshot = await uploadBytes(storageRef, file);
+                videoUrl = await getDownloadURL(snapshot.ref);
+            } catch (error) {
+                console.error("Error uploading video file:", error);
+                return { error: "Failed to upload video." };
+            }
+        } else {
+            const url = formData.get('video-url') as string | null;
+            if (!url) return { error: "A URL is required for URL upload." };
+            videoUrl = url;
+        }
+    } else { // YouTube single or playlist
+        const url = formData.get('video-url') as string | null;
+        if (!url) return { error: "YouTube URL is required." };
+        videoUrl = url;
+        creator = formData.get('video-creator') as string || 'Unknown';
+    }
+
+    try {
+        const videosCol = collection(db, 'videos');
+        await addDoc(videosCol, {
+            title,
+            subjectId,
+            chapterId,
+            type: videoType,
+            url: videoUrl,
+            storagePath: storagePath || '',
+            creator: creator || '',
+            createdAt: new Date(),
+        });
+        revalidatePath('/admin');
+        revalidatePath('/dashboard/videos');
+        return { success: true, message: `Video '${title}' added successfully.` };
+    } catch (error) {
+        console.error("Error adding video to Firestore:", error);
+        return { error: "Failed to add video to database." };
+    }
+}
+
+export async function getVideos(): Promise<Video[]> {
+    const videosCol = collection(db, 'videos');
+    const videoSnapshot = await getDocs(videosCol);
+    const videoList = videoSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Video));
+    return videoList.sort((a, b) => b.createdAt.toMillis() - a.createdAt.toMillis());
 }
 
 export async function getQuotes(): Promise<Quote[]> {
@@ -299,14 +387,12 @@ export async function setActiveQuote(quoteId: string) {
         const quotesCol = collection(db, 'quotes');
         const batch = writeBatch(db);
 
-        // First, find and deactivate the current active quote
         const activeQuery = query(quotesCol, where("active", "==", true));
         const activeSnapshot = await getDocs(activeQuery);
         activeSnapshot.forEach(doc => {
             batch.update(doc.ref, { active: false });
         });
         
-        // Then, activate the new quote
         const newActiveRef = doc(db, 'quotes', quoteId);
         batch.update(newActiveRef, { active: true });
 
@@ -351,7 +437,6 @@ export async function updateImportantMessage(formData: FormData) {
         let imagePath = currentMessage?.imagePath || '';
 
         if (type === 'image' && imageFile && imageFile.size > 0) {
-            // If there's an old image, delete it
             if (imagePath) {
                 const oldImageRef = ref(storage, imagePath);
                 try {
@@ -361,7 +446,6 @@ export async function updateImportantMessage(formData: FormData) {
                 }
             }
 
-            // Upload new image
             const newImagePath = `messages/${Date.now()}_${imageFile.name}`;
             const storageRef = ref(storage, newImagePath);
             const snapshot = await uploadBytes(storageRef, imageFile);
