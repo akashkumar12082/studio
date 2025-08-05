@@ -16,22 +16,22 @@ const firebaseConfig: FirebaseOptions = {
 };
 
 // Initialize Firebase for client-side
-function createFirebaseApp(config: FirebaseOptions): FirebaseApp {
-  if (getApps().length) {
-    return getApp();
-  }
-  return initializeApp(config);
-}
+let firebaseApp: FirebaseApp;
 
-const firebaseApp = createFirebaseApp(firebaseConfig);
-
-// Initialize Analytics if supported and on client-side
-if (typeof window !== 'undefined') {
-  isSupported().then(yes => {
-    if (yes) {
-      getAnalytics(firebaseApp);
+// Check if we are on the client side and if all config keys are present
+if (typeof window !== 'undefined' && firebaseConfig.apiKey && firebaseConfig.projectId) {
+    if (getApps().length === 0) {
+        firebaseApp = initializeApp(firebaseConfig);
+        // Initialize Analytics if supported
+        isSupported().then(yes => {
+            if (yes) {
+                getAnalytics(firebaseApp);
+            }
+        });
+    } else {
+        firebaseApp = getApp();
     }
-  });
 }
 
-export default firebaseApp;
+
+export default firebaseApp!;
