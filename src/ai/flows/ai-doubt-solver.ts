@@ -16,7 +16,10 @@ const AIDoubtSolverInputSchema = z.object({
   screenshotDataUri: z.string().optional().describe(
     "An optional screenshot of the doubt, as a data URI that must include a MIME type and use Base64 encoding. Expected format: 'data:<mimetype>;base64,<encoded_data>'"
   ),
+}).refine(data => data.question || data.screenshotDataUri, {
+    message: "Either a question or a screenshot must be provided.",
 });
+
 export type AIDoubtSolverInput = z.infer<typeof AIDoubtSolverInputSchema>;
 
 const AIDoubtSolverOutputSchema = z.object({
@@ -60,8 +63,8 @@ const aiDoubtSolverFlow = ai.defineFlow(
   },
   async input => {
     const {output} = await prompt(input);
-    if (!output) {
-      throw new Error("The AI model did not return a valid response.");
+    if (!output || !output.explanation) {
+      throw new Error("The AI model did not return a valid explanation.");
     }
     return output;
   }

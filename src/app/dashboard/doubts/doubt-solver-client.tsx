@@ -42,7 +42,9 @@ export default function DoubtSolverClient() {
   const questionValue = form.watch('question');
 
   useEffect(() => {
-    setIsSubmitDisabled(!questionValue?.trim() && !screenshot);
+    const hasQuestion = questionValue && questionValue.trim() !== '';
+    const hasScreenshot = !!screenshot;
+    setIsSubmitDisabled(!hasQuestion && !hasScreenshot);
   }, [questionValue, screenshot]);
 
 
@@ -65,7 +67,7 @@ export default function DoubtSolverClient() {
   }
 
   const onSubmit: SubmitHandler<FormValues> = async (data) => {
-    if (!data.question?.trim() && !screenshot) {
+    if ((!data.question || !data.question.trim()) && !screenshot) {
       toast({
         variant: 'destructive',
         title: 'Input required',
@@ -203,15 +205,7 @@ export default function DoubtSolverClient() {
             <div className="prose dark:prose-invert max-w-none">
                 <p>{result.explanation}</p>
             </div>
-            {result.wouldBenefitFromSuppliedMaterial && (
-              <Alert className="mt-4 bg-background/70">
-                <Lightbulb className="h-4 w-4" />
-                <AlertTitle>Pro Tip!</AlertTitle>
-                <AlertDescription>
-                  For a deeper understanding, check out related topics in our PDF Library and Video Lectures.
-                </AlertDescription>
-              </Alert>
-            )}
+            
           </CardContent>
         </Card>
       )}
