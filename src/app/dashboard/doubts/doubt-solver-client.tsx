@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import Image from 'next/image';
 import { useForm, type SubmitHandler } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -19,7 +19,7 @@ import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 
 const FormSchema = z.object({
-  question: z.string().min(10, 'Please enter a question of at least 10 characters.'),
+  question: z.string().optional(),
 });
 
 type FormValues = z.infer<typeof FormSchema>;
@@ -28,6 +28,7 @@ export default function DoubtSolverClient() {
   const [result, setResult] = useState<AIDoubtSolverOutput | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [screenshot, setScreenshot] = useState<string | null>(null);
+  const [isSubmitDisabled, setIsSubmitDisabled] = useState(true);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
 
@@ -37,6 +38,13 @@ export default function DoubtSolverClient() {
       question: '',
     },
   });
+
+  const questionValue = form.watch('question');
+
+  useEffect(() => {
+    setIsSubmitDisabled(!questionValue?.trim() && !screenshot);
+  }, [questionValue, screenshot]);
+
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -49,7 +57,23 @@ export default function DoubtSolverClient() {
     }
   };
 
+  const removeScreenshot = () => {
+    setScreenshot(null);
+    if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+    }
+  }
+
   const onSubmit: SubmitHandler<FormValues> = async (data) => {
+    if (!data.question?.trim() && !screenshot) {
+      toast({
+        variant: 'destructive',
+        title: 'Input required',
+        description: 'Please enter a question or upload a screenshot.',
+      });
+      return;
+    }
+
     setIsLoading(true);
     setResult(null);
 
@@ -90,10 +114,10 @@ export default function DoubtSolverClient() {
                 name="question"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="sr-only">Your Question</FormLabel>
+                    <FormLabel>Your Question (Optional)</FormLabel>
                     <FormControl>
                       <Textarea
-                        placeholder="e.g., Explain the difference between simple and compound interest."
+                        placeholder="e.g., Explain the difference between simple and compound interest, or just upload a screenshot."
                         rows={5}
                         {...field}
                       />
@@ -131,7 +155,7 @@ export default function DoubtSolverClient() {
                     variant="destructive"
                     size="icon"
                     className="absolute top-1 right-1 h-7 w-7 opacity-0 group-hover:opacity-100 transition-opacity"
-                    onClick={() => setScreenshot(null)}
+                    onClick={removeScreenshot}
                   >
                     <X className="h-4 w-4" />
                   </Button>
@@ -139,7 +163,7 @@ export default function DoubtSolverClient() {
               )}
             </CardContent>
             <CardFooter>
-              <Button type="submit" disabled={isLoading}>
+              <Button type="submit" disabled={isLoading || isSubmitDisabled}>
                 {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                 {isLoading ? 'Thinking...' : 'Solve Doubt'}
               </Button>
