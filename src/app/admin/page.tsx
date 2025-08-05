@@ -1,4 +1,8 @@
-import { ShieldCheck, PlusCircle, Trash2, BookOpen, Dumbbell, BrainCircuit, Youtube, FolderPlus, FileUp } from "lucide-react";
+
+'use client';
+
+import { useState } from "react";
+import { ShieldCheck, PlusCircle, Trash2, BookOpen, Dumbbell, BrainCircuit, Youtube, FolderPlus, FileUp, Link, Upload } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
@@ -6,6 +10,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+
 
 // This is placeholder data. In a real application, this would come from a database.
 const subjects = [
@@ -24,6 +30,10 @@ const chapters = {
 
 
 export default function AdminPage() {
+    const [pdfUploadType, setPdfUploadType] = useState<"file" | "url">("file");
+    const [videoUploadType, setVideoUploadType] = useState<"file" | "url">("file");
+    const [quizUploadType, setQuizUploadType] = useState<"file" | "url">("file");
+
   return (
     <div className="flex flex-col gap-6">
        <div className="flex items-center gap-3">
@@ -169,7 +179,7 @@ export default function AdminPage() {
                  <Card>
                     <CardHeader>
                         <CardTitle>Add New PDF</CardTitle>
-                        <CardDescription>Upload a new PDF file to a specific chapter.</CardDescription>
+                        <CardDescription>Upload a new PDF file or add a link to a specific chapter.</CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-4 md:w-1/2">
                         <div className="space-y-2">
@@ -204,10 +214,36 @@ export default function AdminPage() {
                             <Label htmlFor="pdf-title">PDF Title</Label>
                             <Input id="pdf-title" placeholder="e.g., Advanced Algebra Formulas" />
                         </div>
-                        <div className="space-y-2">
-                            <Label htmlFor="pdf-file">File</Label>
-                            <Input id="pdf-file" type="file" />
-                        </div>
+
+                        <RadioGroup defaultValue="file" onValueChange={(value: "file" | "url") => setPdfUploadType(value)} className="grid grid-cols-2 gap-4">
+                            <div>
+                                <RadioGroupItem value="file" id="pdf-file-option" className="peer sr-only" />
+                                <Label htmlFor="pdf-file-option" className="flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary">
+                                    <Upload className="mb-2 h-6 w-6" />
+                                    File Upload
+                                </Label>
+                            </div>
+                            <div>
+                                <RadioGroupItem value="url" id="pdf-url-option" className="peer sr-only" />
+                                <Label htmlFor="pdf-url-option" className="flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary">
+                                    <Link className="mb-2 h-6 w-6" />
+                                    From URL
+                                </Label>
+                            </div>
+                        </RadioGroup>
+
+                        {pdfUploadType === 'file' ? (
+                            <div className="space-y-2">
+                                <Label htmlFor="pdf-file">File</Label>
+                                <Input id="pdf-file" type="file" accept=".pdf" />
+                            </div>
+                        ) : (
+                             <div className="space-y-2">
+                                <Label htmlFor="pdf-url">PDF URL</Label>
+                                <Input id="pdf-url" type="url" placeholder="https://example.com/file.pdf" />
+                            </div>
+                        )}
+                        
                         <Button className="w-full">
                             <PlusCircle className="mr-2 h-4 w-4" />
                             Add PDF
@@ -220,7 +256,7 @@ export default function AdminPage() {
                  <Card>
                     <CardHeader>
                         <CardTitle>Add New Video</CardTitle>
-                        <CardDescription>Upload a new video lecture to a specific chapter.</CardDescription>
+                        <CardDescription>Upload a new video lecture or add a link.</CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-4 md:w-1/2">
                         <div className="space-y-2">
@@ -255,10 +291,36 @@ export default function AdminPage() {
                             <Label htmlFor="video-title">Video Title</Label>
                             <Input id="video-title" placeholder="e.g., Introduction to Syllogism" />
                         </div>
-                        <div className="space-y-2">
-                            <Label htmlFor="video-file">Video File</Label>
-                            <Input id="video-file" type="file" />
-                        </div>
+                        
+                        <RadioGroup defaultValue="file" onValueChange={(value: "file" | "url") => setVideoUploadType(value)} className="grid grid-cols-2 gap-4">
+                            <div>
+                                <RadioGroupItem value="file" id="video-file-option" className="peer sr-only" />
+                                <Label htmlFor="video-file-option" className="flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary">
+                                    <Upload className="mb-2 h-6 w-6" />
+                                    File Upload
+                                </Label>
+                            </div>
+                            <div>
+                                <RadioGroupItem value="url" id="video-url-option" className="peer sr-only" />
+                                <Label htmlFor="video-url-option" className="flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary">
+                                    <Link className="mb-2 h-6 w-6" />
+                                    From URL
+                                </Label>
+                            </div>
+                        </RadioGroup>
+
+                         {videoUploadType === 'file' ? (
+                            <div className="space-y-2">
+                                <Label htmlFor="video-file">Video File</Label>
+                                <Input id="video-file" type="file" accept="video/*" />
+                            </div>
+                        ) : (
+                             <div className="space-y-2">
+                                <Label htmlFor="video-url">Video URL</Label>
+                                <Input id="video-url" type="url" placeholder="https://example.com/video.mp4" />
+                            </div>
+                        )}
+
                         <Button className="w-full">
                             <PlusCircle className="mr-2 h-4 w-4" />
                             Add Video
@@ -271,7 +333,7 @@ export default function AdminPage() {
                  <Card>
                     <CardHeader>
                         <CardTitle>Add New Quiz from CSV</CardTitle>
-                        <CardDescription>Upload a CSV file with questions to create a new quiz.</CardDescription>
+                        <CardDescription>Upload a CSV file or add a link to create a new quiz.</CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-4 md:w-1/2">
                         <div className="space-y-2">
@@ -306,10 +368,36 @@ export default function AdminPage() {
                             <Label htmlFor="quiz-title">Quiz Title</Label>
                             <Input id="quiz-title" placeholder="e.g., Algebra Practice Quiz 1" />
                         </div>
-                        <div className="space-y-2">
-                            <Label htmlFor="quiz-file">CSV File</Label>
-                            <Input id="quiz-file" type="file" accept=".csv" />
-                        </div>
+                        
+                        <RadioGroup defaultValue="file" onValueChange={(value: "file" | "url") => setQuizUploadType(value)} className="grid grid-cols-2 gap-4">
+                            <div>
+                                <RadioGroupItem value="file" id="quiz-file-option" className="peer sr-only" />
+                                <Label htmlFor="quiz-file-option" className="flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary">
+                                    <Upload className="mb-2 h-6 w-6" />
+                                    File Upload
+                                </Label>
+                            </div>
+                            <div>
+                                <RadioGroupItem value="url" id="quiz-url-option" className="peer sr-only" />
+                                <Label htmlFor="quiz-url-option" className="flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary">
+                                    <Link className="mb-2 h-6 w-6" />
+                                    From URL
+                                </Label>
+                            </div>
+                        </RadioGroup>
+
+                        {quizUploadType === 'file' ? (
+                            <div className="space-y-2">
+                                <Label htmlFor="quiz-file">CSV File</Label>
+                                <Input id="quiz-file" type="file" accept=".csv" />
+                            </div>
+                        ) : (
+                             <div className="space-y-2">
+                                <Label htmlFor="quiz-url">CSV URL</Label>
+                                <Input id="quiz-url" type="url" placeholder="https://example.com/quiz.csv" />
+                            </div>
+                        )}
+
                         <Button className="w-full">
                             <FileUp className="mr-2 h-4 w-4" />
                             Add Quiz
@@ -322,3 +410,5 @@ export default function AdminPage() {
     </div>
   );
 }
+
+    
