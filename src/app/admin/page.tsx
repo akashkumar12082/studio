@@ -1,48 +1,27 @@
-import { ShieldCheck, PlusCircle, Trash2 } from "lucide-react";
+import { ShieldCheck, PlusCircle, Trash2, BookOpen, Dumbbell, BrainCircuit, Youtube, FolderPlus } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 // This is placeholder data. In a real application, this would come from a database.
 const subjects = [
-    { 
-        name: "Maths", 
-        pdfs: [
-            { title: "Algebra Formulas", size: "2.3 MB" },
-            { title: "Geometry Theorems", size: "4.1 MB" },
-            { title: "Trigonometry Basics", size: "1.8 MB" },
-        ]
-    },
-    { 
-        name: "Reasoning", 
-        pdfs: [
-            { title: "Syllogism Techniques", size: "3.5 MB" },
-            { title: "Coding-Decoding Shortcuts", size: "2.1 MB" },
-        ]
-    },
-    { 
-        name: "English", 
-        pdfs: [
-            { title: "100 Most Common Idioms", size: "1.2 MB" },
-            { title: "Grammar Rules Cheat Sheet", size: "5.4 MB" },
-            { title: "Vocabulary for SSC CGL", size: "8.0 MB" },
-        ]
-    },
-    { 
-        name: "GK", 
-        pdfs: [
-            { title: "Indian History Timeline", size: "6.7 MB" },
-            { title: "Polity Important Articles", size: "3.3 MB" },
-        ]
-    },
+    { name: "Maths" },
+    { name: "Reasoning" },
+    { name: "English" },
+    { name: "GK" },
 ];
 
-const allPdfs = subjects.flatMap(subject => 
-    subject.pdfs.map(pdf => ({ ...pdf, subject: subject.name }))
-);
+const chapters = {
+    Maths: ["Algebra", "Geometry", "Trigonometry"],
+    Reasoning: ["Syllogism", "Blood Relations", "Analogy"],
+    English: ["Sentence Improvement", "Error Spotting", "Idioms & Phrases"],
+    GK: ["History", "Polity", "Geography"],
+};
+
 
 export default function AdminPage() {
   return (
@@ -57,78 +36,237 @@ export default function AdminPage() {
         </div>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-3">
-        <div className="lg:col-span-2">
-            <Card>
-                <CardHeader>
-                    <CardTitle>Manage PDF Library</CardTitle>
-                    <CardDescription>View, add, or remove PDFs from the library.</CardDescription>
-                </CardHeader>
-                <CardContent>
-                    <Table>
-                        <TableHeader>
-                            <TableRow>
-                            <TableHead>Title</TableHead>
-                            <TableHead className="hidden sm:table-cell">Subject</TableHead>
-                            <TableHead className="hidden sm:table-cell">File Size</TableHead>
-                            <TableHead className="text-right">Actions</TableHead>
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {allPdfs.map(pdf => (
-                                <TableRow key={pdf.title}>
-                                    <TableCell className="font-medium">{pdf.title}</TableCell>
-                                    <TableCell className="hidden sm:table-cell">{pdf.subject}</TableCell>
-                                    <TableCell className="hidden sm:table-cell">{pdf.size}</TableCell>
-                                    <TableCell className="text-right">
-                                        <Button variant="ghost" size="icon">
-                                            <Trash2 className="h-4 w-4 text-destructive" />
-                                            <span className="sr-only">Delete</span>
-                                        </Button>
-                                    </TableCell>
-                                </TableRow>
-                            ))}
-                        </TableBody>
-                    </Table>
-                </CardContent>
-            </Card>
-        </div>
-        <div>
-            <Card>
-                <CardHeader>
-                    <CardTitle>Add New PDF</CardTitle>
-                    <CardDescription>Upload a new file to the library.</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                    <div className="space-y-2">
-                        <Label htmlFor="pdf-title">PDF Title</Label>
-                        <Input id="pdf-title" placeholder="e.g., Advanced Algebra" />
-                    </div>
-                     <div className="space-y-2">
-                        <Label htmlFor="pdf-subject">Subject</Label>
-                        <Select>
-                            <SelectTrigger id="pdf-subject">
-                                <SelectValue placeholder="Select a subject" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                {subjects.map(subject => (
-                                    <SelectItem key={subject.name} value={subject.name.toLowerCase()}>{subject.name}</SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
-                    </div>
-                    <div className="space-y-2">
-                        <Label htmlFor="pdf-file">File</Label>
-                        <Input id="pdf-file" type="file" />
-                    </div>
-                    <Button className="w-full">
-                        <PlusCircle className="mr-2 h-4 w-4" />
-                        Add PDF
-                    </Button>
-                </CardContent>
-            </Card>
-        </div>
-      </div>
+      <Card>
+        <Tabs defaultValue="subjects">
+            <CardHeader>
+                <TabsList className="grid w-full grid-cols-2 md:grid-cols-4">
+                    <TabsTrigger value="subjects">Subjects</TabsTrigger>
+                    <TabsTrigger value="chapters">Chapters</TabsTrigger>
+                    <TabsTrigger value="pdfs">PDFs</TabsTrigger>
+                    <TabsTrigger value="videos">Videos</TabsTrigger>
+                </TabsList>
+            </CardHeader>
+
+            <TabsContent value="subjects" className="px-6">
+                <div className="grid gap-6 md:grid-cols-2">
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>Manage Subjects</CardTitle>
+                            <CardDescription>View or remove existing subjects.</CardDescription>
+                        </CardHeader>
+                        <CardContent>
+                             <Table>
+                                <TableHeader>
+                                    <TableRow>
+                                    <TableHead>Subject Name</TableHead>
+                                    <TableHead className="text-right">Actions</TableHead>
+                                    </TableRow>
+                                </TableHeader>
+                                <TableBody>
+                                    {subjects.map(sub => (
+                                        <TableRow key={sub.name}>
+                                            <TableCell className="font-medium">{sub.name}</TableCell>
+                                            <TableCell className="text-right">
+                                                <Button variant="ghost" size="icon">
+                                                    <Trash2 className="h-4 w-4 text-destructive" />
+                                                    <span className="sr-only">Delete</span>
+                                                </Button>
+                                            </TableCell>
+                                        </TableRow>
+                                    ))}
+                                </TableBody>
+                            </Table>
+                        </CardContent>
+                    </Card>
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>Add New Subject</CardTitle>
+                            <CardDescription>Add a new subject that will be available across all sections (PDFs, Quizzes, etc.).</CardDescription>
+                        </CardHeader>
+                        <CardContent className="space-y-4">
+                            <div className="space-y-2">
+                                <Label htmlFor="subject-name">Subject Name</Label>
+                                <Input id="subject-name" placeholder="e.g., General Science" />
+                            </div>
+                            <Button className="w-full">
+                                <PlusCircle className="mr-2 h-4 w-4" />
+                                Add Subject
+                            </Button>
+                        </CardContent>
+                    </Card>
+                </div>
+            </TabsContent>
+
+            <TabsContent value="chapters" className="px-6">
+                <div className="grid gap-6 md:grid-cols-2">
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>Manage Chapters</CardTitle>
+                            <CardDescription>View or remove chapters within a subject.</CardDescription>
+                        </CardHeader>
+                        <CardContent>
+                             <Table>
+                                <TableHeader>
+                                    <TableRow>
+                                        <TableHead>Chapter</TableHead>
+                                        <TableHead>Subject</TableHead>
+                                        <TableHead className="text-right">Actions</TableHead>
+                                    </TableRow>
+                                </TableHeader>
+                                <TableBody>
+                                    {Object.entries(chapters).flatMap(([subject, chapterList]) => (
+                                        chapterList.map(chapter => (
+                                            <TableRow key={`${subject}-${chapter}`}>
+                                                <TableCell className="font-medium">{chapter}</TableCell>
+                                                <TableCell>{subject}</TableCell>
+                                                <TableCell className="text-right">
+                                                    <Button variant="ghost" size="icon">
+                                                        <Trash2 className="h-4 w-4 text-destructive" />
+                                                        <span className="sr-only">Delete</span>
+                                                    </Button>
+                                                </TableCell>
+                                            </TableRow>
+                                        ))
+                                    ))}
+                                </TableBody>
+                            </Table>
+                        </CardContent>
+                    </Card>
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>Add New Chapter</CardTitle>
+                            <CardDescription>Add a new chapter to an existing subject.</CardDescription>
+                        </CardHeader>
+                        <CardContent className="space-y-4">
+                            <div className="space-y-2">
+                                <Label htmlFor="chapter-subject">Subject</Label>
+                                <Select>
+                                    <SelectTrigger id="chapter-subject">
+                                        <SelectValue placeholder="Select a subject" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {subjects.map(subject => (
+                                            <SelectItem key={subject.name} value={subject.name.toLowerCase()}>{subject.name}</SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                            <div className="space-y-2">
+                                <Label htmlFor="chapter-name">Chapter Name</Label>
+                                <Input id="chapter-name" placeholder="e.g., Number System" />
+                            </div>
+                            <Button className="w-full">
+                                <FolderPlus className="mr-2 h-4 w-4" />
+                                Add Chapter
+                            </Button>
+                        </CardContent>
+                    </Card>
+                </div>
+            </TabsContent>
+
+            <TabsContent value="pdfs" className="px-6">
+                 <Card>
+                    <CardHeader>
+                        <CardTitle>Add New PDF</CardTitle>
+                        <CardDescription>Upload a new PDF file to a specific chapter.</CardDescription>
+                    </CardHeader>
+                    <CardContent className="space-y-4 md:w-1/2">
+                        <div className="space-y-2">
+                            <Label htmlFor="pdf-subject">Subject</Label>
+                            <Select>
+                                <SelectTrigger id="pdf-subject">
+                                    <SelectValue placeholder="Select a subject" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {subjects.map(subject => (
+                                        <SelectItem key={subject.name} value={subject.name.toLowerCase()}>{subject.name}</SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                        </div>
+                         <div className="space-y-2">
+                            <Label htmlFor="pdf-chapter">Chapter</Label>
+                            <Select>
+                                <SelectTrigger id="pdf-chapter">
+                                    <SelectValue placeholder="Select a chapter" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                     {Object.entries(chapters).flatMap(([subject, chapterList]) => (
+                                        chapterList.map(chapter => (
+                                            <SelectItem key={`${subject}-${chapter}`} value={chapter.toLowerCase()}>{chapter}</SelectItem>
+                                        ))
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                        </div>
+                        <div className="space-y-2">
+                            <Label htmlFor="pdf-title">PDF Title</Label>
+                            <Input id="pdf-title" placeholder="e.g., Advanced Algebra Formulas" />
+                        </div>
+                        <div className="space-y-2">
+                            <Label htmlFor="pdf-file">File</Label>
+                            <Input id="pdf-file" type="file" />
+                        </div>
+                        <Button className="w-full">
+                            <PlusCircle className="mr-2 h-4 w-4" />
+                            Add PDF
+                        </Button>
+                    </CardContent>
+                </Card>
+            </TabsContent>
+            
+            <TabsContent value="videos" className="px-6">
+                 <Card>
+                    <CardHeader>
+                        <CardTitle>Add New Video</CardTitle>
+                        <CardDescription>Upload a new video lecture to a specific chapter.</CardDescription>
+                    </CardHeader>
+                    <CardContent className="space-y-4 md:w-1/2">
+                        <div className="space-y-2">
+                            <Label htmlFor="video-subject">Subject</Label>
+                            <Select>
+                                <SelectTrigger id="video-subject">
+                                    <SelectValue placeholder="Select a subject" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {subjects.map(subject => (
+                                        <SelectItem key={subject.name} value={subject.name.toLowerCase()}>{subject.name}</SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                        </div>
+                         <div className="space-y-2">
+                            <Label htmlFor="video-chapter">Chapter</Label>
+                            <Select>
+                                <SelectTrigger id="video-chapter">
+                                    <SelectValue placeholder="Select a chapter" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                     {Object.entries(chapters).flatMap(([subject, chapterList]) => (
+                                        chapterList.map(chapter => (
+                                            <SelectItem key={`${subject}-${chapter}`} value={chapter.toLowerCase()}>{chapter}</SelectItem>
+                                        ))
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                        </div>
+                        <div className="space-y-2">
+                            <Label htmlFor="video-title">Video Title</Label>
+                            <Input id="video-title" placeholder="e.g., Introduction to Syllogism" />
+                        </div>
+                        <div className="space-y-2">
+                            <Label htmlFor="video-file">Video File</Label>
+                            <Input id="video-file" type="file" />
+                        </div>
+                        <Button className="w-full">
+                            <PlusCircle className="mr-2 h-4 w-4" />
+                            Add Video
+                        </Button>
+                    </CardContent>
+                </Card>
+            </TabsContent>
+        </Tabs>
+      </Card>
     </div>
   );
 }
