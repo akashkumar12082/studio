@@ -15,15 +15,13 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-const auth = getAuth(firebaseApp);
-const googleProvider = new GoogleAuthProvider();
-
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const router = useRouter();
 
   useEffect(() => {
+    const auth = getAuth(firebaseApp);
     const unsubscribe = onAuthStateChanged(auth, (user) => {
       setUser(user);
       setLoading(false);
@@ -34,6 +32,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signInWithGoogle = async () => {
     setLoading(true);
+    const auth = getAuth(firebaseApp);
+    const googleProvider = new GoogleAuthProvider();
     try {
       await signInWithPopup(auth, googleProvider);
       // The onAuthStateChanged listener will handle the user state update and navigation
@@ -48,6 +48,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = async () => {
     setLoading(true);
+    const auth = getAuth(firebaseApp);
     try {
       await signOut(auth);
       router.push('/login');
