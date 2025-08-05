@@ -23,13 +23,25 @@ const practiceData = {
 };
 
 // Placeholder bookmarked questions. In a real app, this would be fetched from user data.
-const bookmarkedQuestions = [
-    { id: 1, question: "If a boat goes 7 km upstream in 42 minutes and the speed of the stream is 3 kmph, then the speed of the boat in still water is:", chapter: "Maths - Speed & Distance"},
-    { id: 2, question: "Which of the following is a prime number?", chapter: "Maths - Number System"},
-    { id: 3, question: "Select the most appropriate synonym of the given word: 'Clandestine'", chapter: "English - Vocabulary"},
-]
+const bookmarkedQuestionsData = {
+    Maths: {
+        "Speed & Distance": [
+            { id: 1, question: "If a boat goes 7 km upstream in 42 minutes and the speed of the stream is 3 kmph, then the speed of the boat in still water is:"},
+        ],
+        "Number System": [
+             { id: 2, question: "Which of the following is a prime number?"},
+        ]
+    },
+    English: {
+        Vocabulary: [
+            { id: 3, question: "Select the most appropriate synonym of the given word: 'Clandestine'"},
+        ]
+    }
+};
+
 
 export default function PracticeZonePage() {
+  const hasBookmarks = Object.keys(bookmarkedQuestionsData).length > 0;
   return (
     <div className="flex flex-col gap-6">
       <div className="flex items-center gap-3">
@@ -75,20 +87,37 @@ export default function PracticeZonePage() {
                             </Accordion>
                         ))}
                     </TabsContent>
-                    <TabsContent value="bookmarks" className="m-0 p-6">
+                    <TabsContent value="bookmarks" className="m-0 p-0">
                          <Card>
-                            <CardHeader>
+                            <CardHeader className="px-6 pt-6">
                                 <CardTitle>Your Bookmarked Questions</CardTitle>
-                                <CardDescription>Review questions you saved for later.</CardDescription>
+                                <CardDescription>Review questions you saved for later, organized by subject and chapter.</CardDescription>
                             </CardHeader>
-                            <CardContent className="space-y-4">
-                                {bookmarkedQuestions.length > 0 ? (
-                                    bookmarkedQuestions.map(q => (
-                                        <div key={q.id} className="p-4 border rounded-lg bg-background/50">
-                                            <p className="font-semibold">{q.question}</p>
-                                            <p className="text-sm text-muted-foreground mt-1">{q.chapter}</p>
-                                            <Button variant="outline" size="sm" className="mt-3">View Answer</Button>
-                                        </div>
+                            <CardContent className="px-6 pb-6">
+                                {hasBookmarks ? (
+                                    Object.entries(bookmarkedQuestionsData).map(([subject, chapters]) => (
+                                        <Accordion type="single" collapsible className="w-full" key={subject}>
+                                            <AccordionItem value={`subject-${subject}`} className="border-t">
+                                                <AccordionTrigger className="text-lg font-semibold">{subject}</AccordionTrigger>
+                                                <AccordionContent>
+                                                    {Object.entries(chapters).map(([chapter, questions]) => (
+                                                        <Accordion type="single" collapsible className="w-full" key={chapter}>
+                                                            <AccordionItem value={`chapter-${chapter}`} className="pl-4 border-none">
+                                                                <AccordionTrigger>{chapter}</AccordionTrigger>
+                                                                <AccordionContent className="space-y-4 pt-2">
+                                                                    {questions.map(q => (
+                                                                        <div key={q.id} className="p-4 border rounded-lg bg-background/50">
+                                                                            <p className="font-semibold">{q.question}</p>
+                                                                            <Button variant="outline" size="sm" className="mt-3">View Answer</Button>
+                                                                        </div>
+                                                                    ))}
+                                                                </AccordionContent>
+                                                            </AccordionItem>
+                                                        </Accordion>
+                                                    ))}
+                                                </AccordionContent>
+                                            </AccordionItem>
+                                        </Accordion>
                                     ))
                                 ) : (
                                     <div className="text-center py-8 text-muted-foreground">
