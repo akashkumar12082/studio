@@ -1,6 +1,7 @@
 
 'use client';
 
+import * as React from "react";
 import { useState, useEffect, useTransition } from "react";
 import { addSubject, getSubjects, deleteSubject } from './actions';
 import { useToast } from "@/hooks/use-toast";
