@@ -3,7 +3,7 @@
 'use client';
 
 import { useState } from "react";
-import { ShieldCheck, PlusCircle, Trash2, BookOpen, Dumbbell, BrainCircuit, Youtube, FolderPlus, FileUp, Link, Upload, Quote, History, SpellCheck, UploadCloud } from "lucide-react";
+import { ShieldCheck, PlusCircle, Trash2, BookOpen, Dumbbell, BrainCircuit, Youtube, FolderPlus, FileUp, Link, Upload, Quote, History, SpellCheck, UploadCloud, Video } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
@@ -322,8 +322,9 @@ export default function AdminPage() {
             
              <TabsContent value="videos" className="m-0 px-6">
                 <Tabs defaultValue="uploaded-lectures" className="w-full">
-                  <TabsList className="grid w-full grid-cols-2">
+                  <TabsList className="grid w-full grid-cols-3">
                     <TabsTrigger value="uploaded-lectures"><UploadCloud className="mr-2 h-4 w-4"/>Uploaded Lectures</TabsTrigger>
+                    <TabsTrigger value="youtube-videos"><Video className="mr-2 h-4 w-4"/>Single YouTube Videos</TabsTrigger>
                     <TabsTrigger value="youtube-playlists"><Youtube className="mr-2 h-4 w-4"/>YouTube Playlists</TabsTrigger>
                   </TabsList>
                   <TabsContent value="uploaded-lectures" className="mt-4">
@@ -398,6 +399,60 @@ export default function AdminPage() {
                             <Button className="w-full">
                                 <PlusCircle className="mr-2 h-4 w-4" />
                                 Add Video
+                            </Button>
+                        </CardContent>
+                    </Card>
+                  </TabsContent>
+                  <TabsContent value="youtube-videos" className="mt-4">
+                     <Card>
+                        <CardHeader>
+                            <CardTitle>Add Single YouTube Video</CardTitle>
+                            <CardDescription>Add a link to a single YouTube video for a specific chapter.</CardDescription>
+                        </CardHeader>
+                        <CardContent className="space-y-4 md:w-1/2">
+                           <div className="space-y-2">
+                                <Label htmlFor="yt-single-subject">Subject</Label>
+                                <Select>
+                                    <SelectTrigger id="yt-single-subject">
+                                        <SelectValue placeholder="Select a subject" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {subjects.map(subject => (
+                                            <SelectItem key={subject.name} value={subject.name.toLowerCase()}>{subject.name}</SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                             <div className="space-y-2">
+                                <Label htmlFor="yt-single-chapter">Chapter</Label>
+                                <Select>
+                                    <SelectTrigger id="yt-single-chapter">
+                                        <SelectValue placeholder="Select a chapter" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                         {Object.entries(chapters).flatMap(([subject, chapterList]) => (
+                                            chapterList.map(chapter => (
+                                                <SelectItem key={`${subject}-${chapter}`} value={chapter.toLowerCase()}>{chapter}</SelectItem>
+                                            ))
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                            <div className="space-y-2">
+                                <Label htmlFor="yt-single-title">Video Title</Label>
+                                <Input id="yt-single-title" placeholder="e.g., How to solve Syllogism questions" />
+                            </div>
+                            <div className="space-y-2">
+                                <Label htmlFor="yt-single-url">Video URL</Label>
+                                <Input id="yt-single-url" type="url" placeholder="https://youtube.com/watch?v=..." />
+                            </div>
+                             <div className="space-y-2">
+                                <Label htmlFor="yt-single-creator">Creator Name</Label>
+                                <Input id="yt-single-creator" placeholder="e.g., SSC Masters" />
+                            </div>
+                            <Button className="w-full">
+                                <PlusCircle className="mr-2 h-4 w-4" />
+                                Add Single Video
                             </Button>
                         </CardContent>
                     </Card>
