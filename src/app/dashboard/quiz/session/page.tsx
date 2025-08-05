@@ -13,16 +13,19 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Logo } from '@/components/logo';
 import { cn } from '@/lib/utils';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import { getPracticeSetQuestions, type PracticeSet } from '@/app/admin/actions';
+import { getPracticeSetQuestions, getQuizQuestions, getPyqQuestions, type Question } from '@/app/admin/actions';
+
+type TestType = 'practice' | 'quiz' | 'pyq';
 
 function QuizSession() {
     const router = useRouter();
     const searchParams = useSearchParams();
     
     const title = searchParams.get('title') || 'Quiz Session';
-    const practiceSetId = searchParams.get('practiceSetId');
+    const testId = searchParams.get('id');
+    const type = (searchParams.get('type') || 'practice') as TestType;
 
-    const [practiceSet, setPracticeSet] = useState<PracticeSet | null>(null);
+    const [questions, setQuestions] = useState<Question[]>([]);
     const [isLoading, setIsLoading] = useState(true);
 
     const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
@@ -32,28 +35,44 @@ function QuizSession() {
 
     useEffect(() => {
         async function fetchQuestions() {
-            if (!practiceSetId) {
-                // Handle case where there is no practice set ID (e.g. for PYQs later)
+            if (!testId) {
                 setIsLoading(false);
                 return;
             }
             setIsLoading(true);
-            const data = await getPracticeSetQuestions(practiceSetId);
-            if (data) {
-                setPracticeSet(data);
+            
+            let data;
+            if (type === 'practice') {
+                data = await getPracticeSetQuestions(testId);
+            } else if (type === 'quiz') {
+                data = await getQuizQuestions(testId);
+            } else if (type === 'pyq') {
+                data = await getPyqQuestions(testId);
+            }
+
+
+            if (data && data.questions) {
+                setQuestions(data.questions);
                 const questionCount = data.questions.length;
                 setSelectedAnswers(new Array(questionCount).fill(null));
                 setBookmarked(new Array(questionCount).fill(false));
-                // Default time: 1 minute per question if not specified
-                setTimeLeft((parseInt(searchParams.get('time') || String(questionCount), 10)) * 60);
+                
+                let timeInMinutes = 0;
+                if('time' in data && data.time) { // PYQ
+                    timeInMinutes = data.time;
+                } else { // Practice or Quiz
+                    timeInMinutes = questionCount; // Default 1 min per question
+                }
+                
+                setTimeLeft(timeInMinutes * 60);
             }
             setIsLoading(false);
         }
         fetchQuestions();
-    }, [practiceSetId, searchParams]);
+    }, [testId, type]);
 
     useEffect(() => {
-        if (timeLeft > 0) {
+        if (timeLeft > 0 && !isLoading) {
             const timer = setInterval(() => {
                 setTimeLeft(prev => {
                     if (prev <= 1) {
@@ -67,7 +86,7 @@ function QuizSession() {
             return () => clearInterval(timer);
         }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [timeLeft]);
+    }, [timeLeft, isLoading]);
 
     if (isLoading) {
         return (
@@ -78,21 +97,19 @@ function QuizSession() {
         );
     }
     
-    if (!practiceSet || practiceSet.questions.length === 0) {
+    if (!questions || questions.length === 0) {
          return (
             <div className="flex h-screen items-center justify-center">
                 <div className="text-center">
                     <h2 className="text-2xl font-bold mb-4">Questions Not Found</h2>
-                    <p className="text-muted-foreground mb-6">Could not load the questions for this practice set.</p>
+                    <p className="text-muted-foreground mb-6">Could not load the questions for this test.</p>
                     <Button onClick={() => router.back()}>Go Back</Button>
                 </div>
             </div>
         );
     }
 
-    const allQuestions = practiceSet.questions;
-    const questionCount = allQuestions.length;
-
+    const questionCount = questions.length;
 
     const formatTime = (seconds: number) => {
         const minutes = Math.floor(seconds / 60);
@@ -101,14 +118,14 @@ function QuizSession() {
     };
 
     const handleNext = () => {
-        if (currentQuestionIndex < allQuestions.length - 1) {
+        if (currentQuestionIndex < questions.length - 1) {
             setCurrentQuestionIndex(prev => prev + 1);
         }
     };
 
     const handlePrev = () => {
         if (currentQuestionIndex > 0) {
-            setCurrentQuestionIndex(prev => prev - 1);
+            setCurrentQuestionIndex(prev => prev + 1);
         }
     };
 
@@ -135,8 +152,8 @@ function QuizSession() {
         router.push(`/dashboard/quiz/result?title=${encodeURIComponent(title)}&total=${questionCount}`);
     };
 
-    const currentQuestion = allQuestions[currentQuestionIndex];
-    const progress = ((currentQuestionIndex + 1) / allQuestions.length) * 100;
+    const currentQuestion = questions[currentQuestionIndex];
+    const progress = ((currentQuestionIndex + 1) / questions.length) * 100;
 
     return (
         <div className="flex flex-col min-h-screen bg-muted/40">
@@ -176,7 +193,7 @@ function QuizSession() {
                     <Card className="flex-1 flex flex-col">
                         <CardHeader className="border-b">
                            <div className="flex justify-between items-center">
-                             <CardTitle>Question {currentQuestionIndex + 1}/{allQuestions.length}</CardTitle>
+                             <CardTitle>Question {currentQuestionIndex + 1}/{questions.length}</CardTitle>
                              <div className="flex gap-2">
                                 <TooltipProvider>
                                 <Tooltip>
@@ -212,7 +229,7 @@ function QuizSession() {
                             <Button variant="outline" onClick={handlePrev} disabled={currentQuestionIndex === 0}>
                                 <ChevronLeft className="mr-2 h-4 w-4" /> Previous
                             </Button>
-                            {currentQuestionIndex === allQuestions.length - 1 ? (
+                            {currentQuestionIndex === questions.length - 1 ? (
                                  <AlertDialog>
                                     <AlertDialogTrigger asChild>
                                         <Button className="bg-green-600 hover:bg-green-700">
@@ -249,7 +266,7 @@ function QuizSession() {
                             <CardTitle>Question Palette</CardTitle>
                         </CardHeader>
                         <CardContent className="grid grid-cols-5 gap-2">
-                            {allQuestions.map((q, index) => {
+                            {questions.map((q, index) => {
                                 const isAnswered = selectedAnswers[index] !== null;
                                 const isCurrent = index === currentQuestionIndex;
                                 const isBookmarked = bookmarked[index];

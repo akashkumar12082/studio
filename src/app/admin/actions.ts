@@ -56,6 +56,33 @@ export interface Question {
     explanation?: string;
 }
 
+export interface QuizQuestion {
+    questionText: string;
+    options: string[];
+    correctAnswer: string;
+    explanation?: string;
+}
+
+export interface Quiz {
+    id: string;
+    title: string;
+    subjectId: string;
+    chapterId: string;
+    questions: QuizQuestion[];
+    createdAt: Date;
+}
+
+export interface Pyq {
+    id: string;
+    year: number;
+    tier: string;
+    setName: string;
+    questionCount: number;
+    time: number; // in minutes
+    questions: QuizQuestion[];
+    createdAt: Date;
+}
+
 
 export interface GroupedPdfs {
     [subjectName: string]: {
@@ -105,19 +132,18 @@ export async function getSubjects(): Promise<Subject[]> {
   return subjectList;
 }
 
-export async function addSubject(formData: FormData) {
-  const subjectName = formData.get('subject-name') as string;
+export async function addSubject(subjectName: string): Promise<{ success: true, newSubject: Subject } | { error: string }> {
   if (!subjectName || subjectName.trim() === '') {
     return { error: 'Subject name cannot be empty.' };
   }
 
   try {
     const subjectsCol = collection(db, 'subjects');
-    await addDoc(subjectsCol, {
+    const docRef = await addDoc(subjectsCol, {
       name: subjectName.trim(),
     });
     revalidatePath('/admin');
-    return { success: true };
+    return { success: true, newSubject: { id: docRef.id, name: subjectName.trim() } };
   } catch (error) {
     console.error('Error adding subject:', error);
     return { error: 'Failed to add subject.' };
@@ -166,10 +192,7 @@ export async function getChapters(): Promise<Chapter[]> {
     return chapterList;
 }
 
-export async function addChapter(formData: FormData) {
-    const chapterName = formData.get('chapter-name') as string;
-    const subjectId = formData.get('subject-id') as string;
-
+export async function addChapter(chapterName: string, subjectId: string): Promise<{ success: true, newChapter: Chapter } | { error: string }> {
     if (!chapterName || chapterName.trim() === '') {
         return { error: 'Chapter name cannot be empty.' };
     }
@@ -179,12 +202,17 @@ export async function addChapter(formData: FormData) {
 
     try {
         const chaptersCol = collection(db, 'chapters');
-        await addDoc(chaptersCol, {
+        const docRef = await addDoc(chaptersCol, {
             name: chapterName.trim(),
             subjectId: subjectId.trim(),
         });
+
+        let subjectName = 'Unknown';
+        const subjectDoc = await getDoc(doc(db, 'subjects', subjectId));
+        if (subjectDoc.exists()) subjectName = subjectDoc.data().name;
+
         revalidatePath('/admin');
-        return { success: true };
+        return { success: true, newChapter: { id: docRef.id, name: chapterName.trim(), subjectId, subjectName } };
     } catch (error) {
         console.error('Error adding chapter:', error);
         return { error: 'Failed to add chapter.' };
@@ -394,8 +422,7 @@ export async function getActiveQuote(): Promise<Quote | null> {
     return { id: doc.id, ...doc.data() } as Quote;
 }
 
-export async function addQuotes(formData: FormData) {
-  const quotesText = formData.get('quote-text') as string;
+export async function addQuotes(quotesText: string): Promise<{ success: true, newQuotes: Quote[] } | { error: string }> {
   const quotes = quotesText.split('\n').map(q => q.trim()).filter(q => q !== '');
 
   if (quotes.length === 0) {
@@ -405,13 +432,16 @@ export async function addQuotes(formData: FormData) {
   try {
     const quotesCol = collection(db, 'quotes');
     const batch = writeBatch(db);
+    const newQuotes: Quote[] = [];
     quotes.forEach(quote => {
       const newQuoteRef = doc(quotesCol);
+      const newQuoteData = { id: newQuoteRef.id, text: quote, active: false };
       batch.set(newQuoteRef, { text: quote, active: false });
+      newQuotes.push(newQuoteData);
     });
     await batch.commit();
     revalidatePath('/admin');
-    return { success: true };
+    return { success: true, newQuotes };
   } catch (error) {
     console.error('Error adding quotes:', error);
     return { error: 'Failed to add quotes.' };
@@ -642,6 +672,7 @@ export async function getPracticeSetQuestions(id: string): Promise<PracticeSet |
     }
 }
 
+
 export async function addNewspaper(formData: FormData) {
     const name = formData.get('newspaper-name') as string;
     const dateStr = formData.get('newspaper-date') as string;
@@ -769,6 +800,180 @@ export async function getVocabulary(): Promise<Record<VocabularyType, Vocabulary
 
     return grouped;
 }
-    
 
+async function parseQuizCsvToQuestions(file: File): Promise<QuizQuestion[]> {
+    const text = await file.text();
+    const rows = text.split('\n').slice(1); // Skip header row
+    const questions: QuizQuestion[] = [];
+
+    for (const row of rows) {
+        if (!row.trim()) continue;
+        const parts = row.split(',');
+        const questionText = parts[0]?.trim();
+        const options = parts.slice(1, 5).map(o => o.trim());
+        const correctAnswer = parts[5]?.trim();
+        const explanation = parts[6]?.trim() || '';
+        
+        if(questionText && options.length === 4 && correctAnswer) {
+            questions.push({
+                questionText,
+                options,
+                correctAnswer,
+                explanation
+            });
+        }
+    }
+    return questions;
+}
+
+export async function addQuiz(formData: FormData) {
+    const title = formData.get('quiz-title') as string;
+    const subjectId = formData.get('quiz-subject') as string;
+    const chapterId = formData.get('quiz-chapter') as string;
+    const file = formData.get('quiz-file') as File | null;
+
+    if (!title) return { error: "Quiz Title is required." };
+    if (!subjectId) return { error: "Subject is required." };
+    if (!chapterId) return { error: "Chapter is required." };
+    if (!file || file.size === 0) return { error: "A CSV file is required." };
+    if (file.type !== 'text/csv') return { error: "Invalid file type. Please upload a CSV." };
+    
+    try {
+        const questions = await parseQuizCsvToQuestions(file);
+        
+        if (questions.length === 0) {
+            return { error: "CSV file is empty or invalid. Expected format: question,opt1,opt2,opt3,opt4,answer,explanation" };
+        }
+
+        await addDoc(collection(db, 'quizzes'), {
+            title,
+            subjectId,
+            chapterId,
+            questions,
+            createdAt: new Date(),
+        });
+
+        revalidatePath('/admin');
+        revalidatePath('/dashboard/quizzes');
+        return { success: true, message: `Quiz '${title}' added successfully.` };
+
+    } catch (error) {
+        console.error("Error adding quiz:", error);
+        return { error: "Failed to add quiz." };
+    }
+}
+
+export async function addPyq(formData: FormData) {
+    const year = parseInt(formData.get('pyq-year') as string, 10);
+    const tier = formData.get('pyq-tier') as string;
+    const setName = formData.get('pyq-set-name') as string;
+    const time = parseInt(formData.get('pyq-time') as string, 10);
+    const file = formData.get('pyq-file') as File | null;
+
+    if (!year) return { error: "Year is required." };
+    if (!tier) return { error: "Exam Tier is required." };
+    if (!setName) return { error: "Set Name is required." };
+    if (!time) return { error: "Time is required." };
+    if (!file || file.size === 0) return { error: "A CSV file is required." };
+    if (file.type !== 'text/csv') return { error: "Invalid file type. Please upload a CSV." };
+
+    try {
+        const questions = await parseQuizCsvToQuestions(file);
+        if (questions.length === 0) {
+            return { error: "CSV file is empty or invalid." };
+        }
+
+        await addDoc(collection(db, 'pyqs'), {
+            year,
+            tier,
+            setName,
+            questionCount: questions.length,
+            time,
+            questions,
+            createdAt: new Date(),
+        });
+
+        revalidatePath('/admin');
+        revalidatePath('/dashboard/quizzes');
+        return { success: true, message: `PYQ '${year} - ${setName}' added successfully.` };
+
+    } catch (error) {
+        console.error("Error adding PYQ:", error);
+        return { error: "Failed to add PYQ." };
+    }
+}
+
+export async function getQuizzes(): Promise<Record<string, Record<string, Omit<Quiz, 'questions' | 'createdAt'>[]>>> {
+    const snapshot = await getDocs(collection(db, 'quizzes'));
+    const list = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Quiz));
+    
+    const subjects = await getSubjects();
+    const chapters = await getChapters();
+    const subjectMap = new Map(subjects.map(s => [s.id, s.name]));
+    const chapterMap = new Map(chapters.map(c => [c.id, c.name]));
+
+    const groupedData: Record<string, Record<string, Omit<Quiz, 'questions' | 'createdAt'>[]>> = {};
+
+    for (const quiz of list) {
+        const subjectName = subjectMap.get(quiz.subjectId);
+        const chapterName = chapterMap.get(quiz.chapterId);
+
+        if (subjectName && chapterName) {
+            if (!groupedData[subjectName]) groupedData[subjectName] = {};
+            if (!groupedData[subjectName][chapterName]) groupedData[subjectName][chapterName] = [];
+            const { questions, createdAt, ...quizData } = quiz;
+            groupedData[subjectName][chapterName].push(quizData);
+        }
+    }
+    return groupedData;
+}
+
+export async function getPyqs(): Promise<Record<string, Omit<Pyq, 'questions' | 'createdAt'>[]>> {
+    const q = query(collection(db, 'pyqs'), orderBy("year", "desc"));
+    const snapshot = await getDocs(q);
+    const list = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Pyq));
+    
+    const groupedData: Record<string, Omit<Pyq, 'questions' | 'createdAt'>[]> = {};
+
+    for (const pyq of list) {
+        const yearStr = String(pyq.year);
+        if (!groupedData[yearStr]) groupedData[yearStr] = [];
+        const { questions, createdAt, ...pyqData } = pyq;
+        groupedData[yearStr].push(pyqData);
+    }
+    return groupedData;
+}
+
+
+export async function getQuizQuestions(id: string): Promise<Quiz | null> {
+    if (!id) return null;
+    try {
+        const docRef = doc(db, 'quizzes', id);
+        const docSnap = await getDoc(docRef);
+        if (docSnap.exists()) {
+            const data = docSnap.data();
+            return { id: docSnap.id, ...data, createdAt: (data.createdAt as Timestamp).toDate() } as Quiz;
+        }
+        return null;
+    } catch (error) {
+        console.error("Error getting quiz questions:", error);
+        return null;
+    }
+}
+
+export async function getPyqQuestions(id: string): Promise<Pyq | null> {
+    if (!id) return null;
+    try {
+        const docRef = doc(db, 'pyqs', id);
+        const docSnap = await getDoc(docRef);
+        if (docSnap.exists()) {
+            const data = docSnap.data();
+            return { id: docSnap.id, ...data, createdAt: (data.createdAt as Timestamp).toDate() } as Pyq;
+        }
+        return null;
+    } catch (error) {
+        console.error("Error getting PYQ questions:", error);
+        return null;
+    }
+}
     

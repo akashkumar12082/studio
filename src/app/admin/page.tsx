@@ -13,6 +13,8 @@ import {
     updateImportantMessage, getImportantMessage,
     addNewspaper,
     addVocabulary,
+    addQuiz,
+    addPyq,
     type Subject, type Chapter, type Quote, type ImportantMessage 
 } from './actions';
 import { useToast } from "@/hooks/use-toast";
@@ -65,6 +67,9 @@ export default function AdminPage() {
     const videoUploadedFormRef = React.useRef<HTMLFormElement>(null);
     const videoYtSingleFormRef = React.useRef<HTMLFormElement>(null);
     const videoYtPlaylistFormRef = React.useRef<HTMLFormElement>(null);
+    const quizFormRef = React.useRef<HTMLFormElement>(null);
+    const pyqFormRef = React.useRef<HTMLFormElement>(null);
+
 
     const fetchAllData = React.useCallback(async () => {
         setIsLoading(true);
@@ -88,44 +93,61 @@ export default function AdminPage() {
     }, [fetchAllData]);
 
     const handleAction = async (
-        action: () => Promise<{success?: boolean; error?: string; message?: string}>, 
+        action: () => Promise<any>, 
         options: {
             successMessage: string;
             formToReset?: React.RefObject<HTMLFormElement>;
-            refetchQueries?: ('subjects' | 'chapters' | 'quotes' | 'message')[];
         }
     ) => {
         startTransition(async () => {
-            const { successMessage, formToReset, refetchQueries } = options;
+            const { successMessage, formToReset } = options;
             const result = await action();
             if (result.error) {
                 toast({ variant: 'destructive', title: 'Error', description: result.error });
             } else {
                 toast({ title: 'Success', description: result.message || successMessage });
                 
-                if (formToReset && formToReset !== messageFormRef) {
-                    formToReset.current?.reset();
+                if (formToReset && formToReset.current) {
+                    formToReset.current.reset();
+                    if(formToReset === newspaperFormRef) setNewspaperDate(new Date());
                 }
 
-                if (refetchQueries?.includes('subjects')) getSubjects().then(setSubjects);
-                if (refetchQueries?.includes('chapters')) getChapters().then(setChapters);
-                if (refetchQueries?.includes('quotes')) getQuotes().then(setQuotes);
-                if (refetchQueries?.includes('message')) getImportantMessage().then(msg => msg && setImportantMessage(msg));
+                if (result.newSubject) setSubjects(prev => [...prev, result.newSubject]);
+                if (result.newChapter) setChapters(prev => [...prev, result.newChapter]);
+                if (result.newQuotes) setQuotes(prev => [...prev, ...result.newQuotes]);
+                if (formToReset === messageFormRef) getImportantMessage().then(msg => msg && setImportantMessage(msg));
             }
         });
     }
 
-    const handleAddSubject = (formData: FormData) => handleAction(() => addSubject(formData), { successMessage: 'Subject added successfully.', formToReset: subjectFormRef, refetchQueries: ['subjects'] });
+    const handleAddSubject = (formData: FormData) => handleAction(() => addSubject(formData.get('subject-name') as string), { successMessage: 'Subject added successfully.', formToReset: subjectFormRef });
     const handleDeleteSubject = (id: string) => {
         if (confirm('Are you sure? This may affect related chapters and other content.')) {
-            handleAction(() => deleteSubject(id), { successMessage: 'Subject deleted successfully.', refetchQueries: ['subjects', 'chapters'] });
+            startTransition(async () => {
+                 const result = await deleteSubject(id);
+                 if (result.error) {
+                    toast({ variant: 'destructive', title: 'Error', description: result.error });
+                 } else {
+                    toast({ title: 'Success', description: 'Subject deleted successfully.' });
+                    setSubjects(prev => prev.filter(s => s.id !== id));
+                    setChapters(prev => prev.filter(c => c.subjectId !== id));
+                 }
+            });
         }
     }
     
-    const handleAddChapter = (formData: FormData) => handleAction(() => addChapter(formData), { successMessage: 'Chapter added successfully.', formToReset: chapterFormRef, refetchQueries: ['chapters'] });
+    const handleAddChapter = (formData: FormData) => handleAction(() => addChapter(formData.get('chapter-name') as string, formData.get('subject-id') as string), { successMessage: 'Chapter added successfully.', formToReset: chapterFormRef });
     const handleDeleteChapter = (id: string) => {
         if (confirm('Are you sure?')) {
-            handleAction(() => deleteChapter(id), { successMessage: 'Chapter deleted successfully.', refetchQueries: ['chapters'] });
+            startTransition(async () => {
+                 const result = await deleteChapter(id);
+                 if (result.error) {
+                    toast({ variant: 'destructive', title: 'Error', description: result.error });
+                 } else {
+                    toast({ title: 'Success', description: 'Chapter deleted successfully.' });
+                    setChapters(prev => prev.filter(c => c.id !== id));
+                 }
+            });
         }
     }
     
@@ -136,19 +158,41 @@ export default function AdminPage() {
     const handleAddVideoYtSingle = (formData: FormData) => handleAction(() => addVideo(formData), { successMessage: 'YouTube video added successfully.', formToReset: videoYtSingleFormRef });
     const handleAddVideoYtPlaylist = (formData: FormData) => handleAction(() => addVideo(formData), { successMessage: 'YouTube playlist added successfully.', formToReset: videoYtPlaylistFormRef });
 
-    const handleAddQuotes = (formData: FormData) => handleAction(() => addQuotes(formData), { successMessage: 'Quotes added successfully.', formToReset: quoteFormRef, refetchQueries: ['quotes'] });
-    const handleDeleteQuote = (id: string) => handleAction(() => deleteQuote(id), { successMessage: 'Quote deleted successfully.', refetchQueries: ['quotes'] });
-    const handleSetActiveQuote = (id: string) => handleAction(() => setActiveQuote(id), { successMessage: 'Active quote updated.', refetchQueries: ['quotes'] });
+    const handleAddQuotes = (formData: FormData) => handleAction(() => addQuotes(formData.get('quote-text') as string), { successMessage: 'Quotes added successfully.', formToReset: quoteFormRef });
+    const handleDeleteQuote = (id: string) => {
+        startTransition(async () => {
+            const result = await deleteQuote(id);
+            if (result.error) {
+                toast({ variant: 'destructive', title: 'Error', description: result.error });
+            } else {
+                toast({ title: 'Success', description: 'Quote deleted successfully.' });
+                setQuotes(prev => prev.filter(q => q.id !== id));
+            }
+        });
+    }
+
+    const handleSetActiveQuote = (id: string) => {
+        startTransition(async () => {
+             const result = await setActiveQuote(id);
+             if (result.error) {
+                toast({ variant: 'destructive', title: 'Error', description: result.error });
+             } else {
+                toast({ title: 'Success', description: 'Active quote updated.' });
+                setQuotes(prev => prev.map(q => ({...q, active: q.id === id})));
+             }
+        });
+    }
     
-    const handleUpdateMessage = (formData: FormData) => handleAction(() => updateImportantMessage(formData), { successMessage: 'Message updated successfully.', formToReset: messageFormRef, refetchQueries: ['message'] });
+    const handleUpdateMessage = (formData: FormData) => handleAction(() => updateImportantMessage(formData), { successMessage: 'Message updated successfully.', formToReset: messageFormRef });
     const handleAddNewspaper = (formData: FormData) => handleAction(() => addNewspaper(formData), { successMessage: 'Newspaper added successfully.', formToReset: newspaperFormRef });
     const handleAddVocabulary = (formData: FormData) => handleAction(() => addVocabulary(formData), { successMessage: 'Vocabulary added successfully.', formToReset: vocabFormRef });
+    
+    const handleAddQuiz = (formData: FormData) => handleAction(() => addQuiz(formData), { successMessage: 'Quiz added successfully.', formToReset: quizFormRef });
+    const handleAddPyq = (formData: FormData) => handleAction(() => addPyq(formData), { successMessage: 'PYQ added successfully.', formToReset: pyqFormRef });
 
 
     const [pdfUploadType, setPdfUploadType] = useState<"file" | "url">("file");
     const [videoUploadType, setVideoUploadType] = useState<"file" | "url">("file");
-    const [quizUploadType, setQuizUploadType] = useState<"file" | "url">("file");
-    const [pyqUploadType, setPyqUploadType] = useState<"file" | "url">("file");
     
     const [messageType, setMessageType] = useState<"text" | "image">("text");
     useEffect(() => {
@@ -726,15 +770,16 @@ export default function AdminPage() {
             </TabsContent>
 
             <TabsContent value="quizzes" className="px-6">
+                 <form ref={quizFormRef} action={handleAddQuiz}>
                  <Card>
                     <CardHeader>
                         <CardTitle>Add New Quiz from CSV</CardTitle>
-                        <CardDescription>Upload a CSV file or add a link to create a new chapter-wise quiz.</CardDescription>
+                        <CardDescription>Upload a CSV file to create a new chapter-wise quiz. Format: `question,option1,option2,option3,option4,correctAnswer,explanation`</CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-4 md:w-1/2">
                         <div className="space-y-2">
                             <Label htmlFor="quiz-subject">Subject</Label>
-                            <Select>
+                            <Select name="quiz-subject" required>
                                 <SelectTrigger id="quiz-subject">
                                     <SelectValue placeholder="Select a subject" />
                                 </SelectTrigger>
@@ -747,57 +792,35 @@ export default function AdminPage() {
                         </div>
                          <div className="space-y-2">
                             <Label htmlFor="quiz-chapter">Chapter</Label>
-                            <Select>
+                            <Select name="quiz-chapter" required>
                                 <SelectTrigger id="quiz-chapter">
                                     <SelectValue placeholder="Select a chapter" />
                                 </SelectTrigger>
                                 <SelectContent>
                                      {chapters.map(chapter => (
-                                        <SelectItem key={chapter.id} value={chapter.id}>{chapter.name}</SelectItem>
+                                        <SelectItem key={chapter.id} value={chapter.id}>{chapter.name} ({chapter.subjectName})</SelectItem>
                                     ))}
                                 </SelectContent>
                             </Select>
                         </div>
                         <div className="space-y-2">
                             <Label htmlFor="quiz-title">Quiz Title</Label>
-                            <Input id="quiz-title" placeholder="e.g., Algebra Practice Quiz 1" />
+                            <Input id="quiz-title" name="quiz-title" placeholder="e.g., Algebra Practice Quiz 1" required />
                         </div>
                         
-                        <RadioGroup defaultValue="file" onValueChange={(value: "file" | "url") => setQuizUploadType(value)} className="grid grid-cols-2 gap-4">
-                            <div>
-                                <RadioGroupItem value="file" id="quiz-file-option" className="peer sr-only" />
-                                <Label htmlFor="quiz-file-option" className="flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary">
-                                    <Upload className="mb-2 h-6 w-6" />
-                                    File Upload
-                                </Label>
-                            </div>
-                            <div>
-                                <RadioGroupItem value="url" id="quiz-url-option" className="peer sr-only" />
-                                <Label htmlFor="quiz-url-option" className="flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary">
-                                    <Link className="mb-2 h-6 w-6" />
-                                    From URL
-                                </Label>
-                            </div>
-                        </RadioGroup>
+                        <div className="space-y-2">
+                            <Label htmlFor="quiz-file">CSV File</Label>
+                            <Input id="quiz-file" name="quiz-file" type="file" accept=".csv" required />
+                            <p className="text-sm text-muted-foreground">URL upload is not supported for quizzes.</p>
+                        </div>
 
-                        {quizUploadType === 'file' ? (
-                            <div className="space-y-2">
-                                <Label htmlFor="quiz-file">CSV File</Label>
-                                <Input id="quiz-file" type="file" accept=".csv" />
-                            </div>
-                        ) : (
-                             <div className="space-y-2">
-                                <Label htmlFor="quiz-url">CSV URL</Label>
-                                <Input id="quiz-url" type="url" placeholder="https://example.com/quiz.csv" />
-                            </div>
-                        )}
-
-                        <Button className="w-full">
-                            <FileUp className="mr-2 h-4 w-4" />
+                        <Button type="submit" className="w-full" disabled={isPending}>
+                            {isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FileUp className="mr-2 h-4 w-4" />}
                             Add Quiz
                         </Button>
                     </CardContent>
                 </Card>
+                 </form>
             </TabsContent>
 
              <TabsContent value="practice" className="px-6">
@@ -855,20 +878,21 @@ export default function AdminPage() {
             </TabsContent>
 
             <TabsContent value="pyqs" className="px-6">
+                 <form ref={pyqFormRef} action={handleAddPyq}>
                  <Card>
                     <CardHeader>
                         <CardTitle>Add Past Year Question Paper</CardTitle>
-                        <CardDescription>Upload a full test for a specific year and exam tier.</CardDescription>
+                        <CardDescription>Upload a full test for a specific year and exam tier. Format: `question,opt1,opt2,opt3,opt4,answer,explanation`</CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-4 md:w-1/2">
                         <div className="grid grid-cols-2 gap-4">
                             <div className="space-y-2">
                                 <Label htmlFor="pyq-year">Year</Label>
-                                <Input id="pyq-year" type="number" placeholder="e.g., 2023" />
+                                <Input id="pyq-year" name="pyq-year" type="number" placeholder="e.g., 2023" required />
                             </div>
                             <div className="space-y-2">
                                 <Label htmlFor="pyq-tier">Exam Tier</Label>
-                                <Select>
+                                <Select name="pyq-tier" required>
                                     <SelectTrigger id="pyq-tier">
                                         <SelectValue placeholder="Select Tier" />
                                     </SelectTrigger>
@@ -881,54 +905,26 @@ export default function AdminPage() {
                         </div>
                          <div className="space-y-2">
                             <Label htmlFor="pyq-set-name">Set Name / Paper Name</Label>
-                            <Input id="pyq-set-name" placeholder="e.g., Tier 1 - Set 1" />
+                            <Input id="pyq-set-name" name="pyq-set-name" placeholder="e.g., Tier 1 - Set 1" required />
                         </div>
-                        <div className="grid grid-cols-2 gap-4">
-                            <div className="space-y-2">
-                                <Label htmlFor="pyq-questions">No. of Questions</Label>
-                                <Input id="pyq-questions" type="number" placeholder="e.g., 100" />
-                            </div>
-                             <div className="space-y-2">
-                                <Label htmlFor="pyq-time">Time (in minutes)</Label>
-                                <Input id="pyq-time" type="number" placeholder="e.g., 60" />
-                            </div>
+                        <div className="space-y-2">
+                            <Label htmlFor="pyq-time">Time (in minutes)</Label>
+                            <Input id="pyq-time" name="pyq-time" type="number" placeholder="e.g., 60" required/>
                         </div>
                         
-                        <RadioGroup defaultValue="file" onValueChange={(value: "file" | "url") => setPyqUploadType(value)} className="grid grid-cols-2 gap-4 pt-2">
-                            <div>
-                                <RadioGroupItem value="file" id="pyq-file-option" className="peer sr-only" />
-                                <Label htmlFor="pyq-file-option" className="flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary">
-                                    <Upload className="mb-2 h-6 w-6" />
-                                    File Upload
-                                </Label>
-                            </div>
-                            <div>
-                                <RadioGroupItem value="url" id="pyq-url-option" className="peer sr-only" />
-                                <Label htmlFor="pyq-url-option" className="flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary">
-                                    <Link className="mb-2 h-6 w-6" />
-                                    From URL
-                                </Label>
-                            </div>
-                        </RadioGroup>
+                        <div className="space-y-2">
+                            <Label htmlFor="pyq-file">CSV File</Label>
+                            <Input id="pyq-file" name="pyq-file" type="file" accept=".csv" required/>
+                             <p className="text-sm text-muted-foreground">URL upload is not supported for PYQs.</p>
+                        </div>
 
-                        {pyqUploadType === 'file' ? (
-                            <div className="space-y-2">
-                                <Label htmlFor="pyq-file">CSV File</Label>
-                                <Input id="pyq-file" type="file" accept=".csv" />
-                            </div>
-                        ) : (
-                             <div className="space-y-2">
-                                <Label htmlFor="pyq-url">CSV URL</Label>
-                                <Input id="pyq-url" type="url" placeholder="https://example.com/pyq-2023-tier1.csv" />
-                            </div>
-                        )}
-
-                        <Button className="w-full">
-                            <History className="mr-2 h-4 w-4" />
+                        <Button type="submit" className="w-full" disabled={isPending}>
+                             {isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <History className="mr-2 h-4 w-4" />}
                             Add PYQ Test
                         </Button>
                     </CardContent>
                 </Card>
+                 </form>
             </TabsContent>
 
              <TabsContent value="vocabulary" className="px-6">
@@ -1028,5 +1024,4 @@ export default function AdminPage() {
     </div>
   );
 }
-
     

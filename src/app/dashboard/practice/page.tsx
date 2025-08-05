@@ -101,7 +101,7 @@ export default function PracticeZonePage() {
                                                             <div key={type.id} className="flex items-center justify-between p-3 rounded-md bg-muted/50">
                                                                 <p className="font-medium">{type.title}</p>
                                                                 <Button asChild>
-                                                                    <Link href={`/dashboard/quiz/session?title=${encodeURIComponent(type.title)}&practiceSetId=${type.id}`}>
+                                                                    <Link href={`/dashboard/quiz/session?type=practice&id=${type.id}&title=${encodeURIComponent(type.title)}`}>
                                                                         Start Practice
                                                                     </Link>
                                                                 </Button>
