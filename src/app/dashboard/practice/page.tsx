@@ -37,9 +37,19 @@ const bookmarkedQuestionsData = {
              { id: 2, question: "Which of the following is a prime number?"},
         ]
     },
+     Reasoning: {
+        Analogy: [
+            { id: 4, question: "Which of the following is the same as 'Country, President, State'?"},
+        ],
+    },
     English: {
         Vocabulary: [
             { id: 3, question: "Select the most appropriate synonym of the given word: 'Clandestine'"},
+        ]
+    },
+    GK: {
+        History: [
+            { id: 5, question: "The Battle of Plassey was fought in which year?"},
         ]
     }
 };
