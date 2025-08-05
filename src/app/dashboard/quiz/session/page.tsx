@@ -3,7 +3,7 @@
 
 import { useState, useEffect, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Clock, ChevronLeft, ChevronRight, X, Check, Bookmark } from 'lucide-react';
+import { Clock, ChevronLeft, ChevronRight, X, Check, Bookmark, Loader2 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
@@ -13,48 +13,86 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Logo } from '@/components/logo';
 import { cn } from '@/lib/utils';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { getPracticeSetQuestions, type PracticeSet } from '@/app/admin/actions';
 
 function QuizSession() {
     const router = useRouter();
     const searchParams = useSearchParams();
     
     const title = searchParams.get('title') || 'Quiz Session';
-    const questionCount = parseInt(searchParams.get('questions') || '25', 10);
-    const timeLimitInMinutes = parseInt(searchParams.get('time') || String(questionCount), 10);
+    const practiceSetId = searchParams.get('practiceSetId');
 
-    // Placeholder questions - in a real app, this would be fetched from an API based on title/id
-    const allQuestions = Array.from({ length: questionCount }, (_, i) => ({
-      id: i + 1,
-      question: `This is placeholder question number ${i + 1} for the '${decodeURIComponent(title)}' set. What is the value of 'x' in the equation 2x + ${i + 3} = ${2 * (i + 1) + 10}?`,
-      options: [
-        `${i + 5}`,
-        `${i + 1}`,
-        `${i + 10 - (i+3-i-1)}`,
-        `${i * 2}`
-      ],
-      correctAnswer: `${i + 5}`,
-    }));
-
+    const [practiceSet, setPracticeSet] = useState<PracticeSet | null>(null);
+    const [isLoading, setIsLoading] = useState(true);
 
     const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
-    const [selectedAnswers, setSelectedAnswers] = useState<(string | null)[]>(new Array(allQuestions.length).fill(null));
-    const [timeLeft, setTimeLeft] = useState(timeLimitInMinutes * 60);
-    const [bookmarked, setBookmarked] = useState<boolean[]>(new Array(allQuestions.length).fill(false));
+    const [selectedAnswers, setSelectedAnswers] = useState<(string | null)[]>([]);
+    const [timeLeft, setTimeLeft] = useState(0);
+    const [bookmarked, setBookmarked] = useState<boolean[]>([]);
 
     useEffect(() => {
-        const timer = setInterval(() => {
-            setTimeLeft(prev => {
-                if (prev <= 1) {
-                    clearInterval(timer);
-                    handleSubmit();
-                    return 0;
-                }
-                return prev - 1;
-            });
-        }, 1000);
-        return () => clearInterval(timer);
+        async function fetchQuestions() {
+            if (!practiceSetId) {
+                // Handle case where there is no practice set ID (e.g. for PYQs later)
+                setIsLoading(false);
+                return;
+            }
+            setIsLoading(true);
+            const data = await getPracticeSetQuestions(practiceSetId);
+            if (data) {
+                setPracticeSet(data);
+                const questionCount = data.questions.length;
+                setSelectedAnswers(new Array(questionCount).fill(null));
+                setBookmarked(new Array(questionCount).fill(false));
+                // Default time: 1 minute per question if not specified
+                setTimeLeft((parseInt(searchParams.get('time') || String(questionCount), 10)) * 60);
+            }
+            setIsLoading(false);
+        }
+        fetchQuestions();
+    }, [practiceSetId, searchParams]);
+
+    useEffect(() => {
+        if (timeLeft > 0) {
+            const timer = setInterval(() => {
+                setTimeLeft(prev => {
+                    if (prev <= 1) {
+                        clearInterval(timer);
+                        handleSubmit();
+                        return 0;
+                    }
+                    return prev - 1;
+                });
+            }, 1000);
+            return () => clearInterval(timer);
+        }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
+    }, [timeLeft]);
+
+    if (isLoading) {
+        return (
+            <div className="flex h-screen items-center justify-center">
+                <Loader2 className="h-12 w-12 animate-spin text-primary" />
+                <p className="ml-4 text-lg">Loading Questions...</p>
+            </div>
+        );
+    }
+    
+    if (!practiceSet || practiceSet.questions.length === 0) {
+         return (
+            <div className="flex h-screen items-center justify-center">
+                <div className="text-center">
+                    <h2 className="text-2xl font-bold mb-4">Questions Not Found</h2>
+                    <p className="text-muted-foreground mb-6">Could not load the questions for this practice set.</p>
+                    <Button onClick={() => router.back()}>Go Back</Button>
+                </div>
+            </div>
+        );
+    }
+
+    const allQuestions = practiceSet.questions;
+    const questionCount = allQuestions.length;
+
 
     const formatTime = (seconds: number) => {
         const minutes = Math.floor(seconds / 60);
@@ -158,7 +196,7 @@ function QuizSession() {
                            <Progress value={progress} className="mt-2" />
                         </CardHeader>
                         <CardContent className="flex-1 py-6">
-                            <p className="text-base md:text-lg mb-6">{currentQuestion.question}</p>
+                            <p className="text-base md:text-lg mb-6">{currentQuestion.questionText}</p>
                             <RadioGroup value={selectedAnswers[currentQuestionIndex] || ""} onValueChange={handleSelectOption} className="space-y-3">
                                 {currentQuestion.options.map((option, index) => (
                                     <div key={index} className="flex items-center">
@@ -217,7 +255,7 @@ function QuizSession() {
                                 const isBookmarked = bookmarked[index];
                                 return (
                                 <Button
-                                    key={q.id}
+                                    key={index}
                                     variant={isAnswered ? 'default' : 'outline'}
                                     size="icon"
                                     className={cn(
@@ -247,8 +285,14 @@ function QuizSession() {
 
 export default function QuizSessionPage() {
     return (
-        <Suspense fallback={<div>Loading...</div>}>
+        <Suspense fallback={
+            <div className="flex h-screen items-center justify-center">
+                <Loader2 className="h-12 w-12 animate-spin text-primary" />
+            </div>
+        }>
             <QuizSession />
         </Suspense>
     )
 }
+
+    

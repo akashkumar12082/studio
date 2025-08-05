@@ -599,4 +599,23 @@ export async function getPracticeSets() {
     return groupedData;
 }
 
+export async function getPracticeSetQuestions(id: string): Promise<PracticeSet | null> {
+    if (!id) return null;
+    try {
+        const docRef = doc(db, 'practiceSets', id);
+        const docSnap = await getDoc(docRef);
+
+        if (docSnap.exists()) {
+            return { id: docSnap.id, ...docSnap.data() } as PracticeSet;
+        } else {
+            console.log("No such document!");
+            return null;
+        }
+    } catch (error) {
+        console.error("Error getting practice set:", error);
+        return null;
+    }
+}
+    
+
     
