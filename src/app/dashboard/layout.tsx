@@ -59,8 +59,10 @@ const menuItems = [
   { href: '/dashboard/newspaper', icon: Newspaper, label: 'Daily Newspaper' },
   { href: '/dashboard/vocabulary', icon: SpellCheck, label: 'Vocabulary Builder' },
   { href: '/dashboard/tracker', icon: Target, label: 'Target Tracker' },
-  { href: '/admin', icon: ShieldCheck, label: 'Admin Panel' },
 ];
+
+const adminMenuItem = { href: '/admin', icon: ShieldCheck, label: 'Admin Panel' };
+
 
 function DashboardLayoutContent({
   children,
@@ -69,8 +71,11 @@ function DashboardLayoutContent({
 }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { user, loading, logout } = useAuth();
+  const { user, loading, logout, isAdmin } = useAuth();
   const [open, setOpen] = React.useState(false);
+
+  const currentMenuItems = isAdmin ? [...menuItems, adminMenuItem] : menuItems;
+
 
   React.useEffect(() => {
     if (!loading && !user) {
@@ -107,7 +112,7 @@ function DashboardLayoutContent({
         </div>
         <nav className="flex-1 overflow-y-auto py-4">
           <ul className="grid items-start px-4 text-sm font-medium">
-            {menuItems.map((item) => (
+            {currentMenuItems.map((item) => (
               <li key={item.href}>
                 <Link
                   href={item.href}
@@ -153,7 +158,7 @@ function DashboardLayoutContent({
                     <SheetDescription className="sr-only">Main navigation menu.</SheetDescription>
                  </SheetHeader>
               <nav className="grid gap-2 text-lg font-medium py-4">
-                {menuItems.map((item) => (
+                {currentMenuItems.map((item) => (
                   <Link
                     key={item.href}
                     href={item.href}

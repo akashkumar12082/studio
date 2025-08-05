@@ -9,23 +9,49 @@ import { useRouter } from 'next/navigation';
 interface AuthContextType {
   user: User | null;
   loading: boolean;
+  isAdmin: boolean;
   signInWithGoogle: () => Promise<void>;
   logout: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+const adminEmail = process.env.NEXT_PUBLIC_ADMIN_EMAIL;
+
+function setAuthToken(token: string | null) {
+    if (typeof window !== 'undefined') {
+        if (token) {
+            document.cookie = `firebase_token=${token}; path=/; max-age=3600`; // 1 hour expiry
+        } else {
+            document.cookie = 'firebase_token=; path=/; max-age=-1;'; // Delete cookie
+        }
+    }
+}
+
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+  const [isAdmin, setIsAdmin] = useState(false);
   const router = useRouter();
 
   useEffect(() => {
     // getAuth() must be called on the client-side
     const authInstance = getAuth(firebaseApp);
 
-    const unsubscribe = onAuthStateChanged(authInstance, (user) => {
+    const unsubscribe = onAuthStateChanged(authInstance, async (user) => {
       setUser(user);
+      if (user) {
+        const token = await user.getIdToken();
+        // This is a workaround to pass the auth token to server actions
+        const headers = new Headers();
+        headers.append('X-Custom-Token', token);
+        
+        const adminEmail = process.env.NEXT_PUBLIC_ADMIN_EMAIL;
+        setIsAdmin(user.email === adminEmail);
+      } else {
+        setIsAdmin(false);
+      }
       setLoading(false);
     });
 
@@ -64,6 +90,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const value = {
     user,
     loading,
+    isAdmin,
     signInWithGoogle,
     logout,
   };

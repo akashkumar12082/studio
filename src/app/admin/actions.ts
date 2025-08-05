@@ -5,6 +5,33 @@ import { revalidatePath } from 'next/cache';
 import { collection, addDoc, getDocs, deleteDoc, doc, query, where, getDoc, writeBatch, documentId, setDoc, Timestamp, orderBy } from 'firebase/firestore';
 import { db, storage } from '@/lib/firebase';
 import { getDownloadURL, ref, uploadBytes, deleteObject } from 'firebase/storage';
+import { getAuth } from 'firebase/auth';
+import { headers } from 'next/headers';
+import { firebaseApp } from '@/lib/firebase';
+import { Auth, signInWithCustomToken } from 'firebase/auth';
+
+async function isAdmin() {
+    const customToken = headers().get('X-Custom-Token');
+    if (!customToken) return false;
+    
+    try {
+        const auth = getAuth(firebaseApp);
+        const userCredential = await signInWithCustomToken(auth, customToken);
+        const user = userCredential.user;
+        
+        const adminEmail = process.env.ADMIN_EMAIL;
+        if (!adminEmail) {
+            console.warn("ADMIN_EMAIL environment variable is not set.");
+            return false;
+        }
+        return user.email === adminEmail;
+
+    } catch (error) {
+        console.error("Error verifying admin token:", error);
+        return false;
+    }
+}
+
 
 interface Subject {
   id: string;
@@ -133,6 +160,7 @@ export async function getSubjects(): Promise<Subject[]> {
 }
 
 export async function addSubject(subjectName: string): Promise<{ success: true, newSubject: Subject } | { error: string }> {
+  if (!await isAdmin()) return { error: "You are not authorized to perform this action." };
   if (!subjectName || subjectName.trim() === '') {
     return { error: 'Subject name cannot be empty.' };
   }
@@ -151,13 +179,12 @@ export async function addSubject(subjectName: string): Promise<{ success: true, 
 }
 
 export async function deleteSubject(subjectId: string) {
+    if (!await isAdmin()) return { error: "You are not authorized to perform this action." };
     if (!subjectId) {
         return { error: 'Invalid subject ID.' };
     }
 
     try {
-        // Here you might want to also delete related chapters, pdfs, videos etc.
-        // For simplicity, we'll just delete the subject for now.
         await deleteDoc(doc(db, 'subjects', subjectId));
         revalidatePath('/admin');
         return { success: true };
@@ -193,6 +220,7 @@ export async function getChapters(): Promise<Chapter[]> {
 }
 
 export async function addChapter(chapterName: string, subjectId: string): Promise<{ success: true, newChapter: Chapter } | { error: string }> {
+    if (!await isAdmin()) return { error: "You are not authorized to perform this action." };
     if (!chapterName || chapterName.trim() === '') {
         return { error: 'Chapter name cannot be empty.' };
     }
@@ -220,6 +248,7 @@ export async function addChapter(chapterName: string, subjectId: string): Promis
 }
 
 export async function deleteChapter(chapterId: string) {
+    if (!await isAdmin()) return { error: "You are not authorized to perform this action." };
     if (!chapterId) {
         return { error: 'Invalid chapter ID.' };
     }
@@ -235,6 +264,7 @@ export async function deleteChapter(chapterId: string) {
 }
 
 export async function addPdf(formData: FormData) {
+    if (!await isAdmin()) return { error: "You are not authorized to perform this action." };
     const title = formData.get('pdf-title') as string;
     const subjectId = formData.get('pdf-subject') as string;
     const chapterId = formData.get('pdf-chapter') as string;
@@ -330,6 +360,7 @@ export async function getPdfsGroupedBySubject(): Promise<GroupedPdfs> {
 }
 
 export async function addVideo(formData: FormData) {
+    if (!await isAdmin()) return { error: "You are not authorized to perform this action." };
     const videoType = formData.get('video-type') as 'uploaded' | 'youtube-single' | 'youtube-playlist';
     const subjectId = formData.get('video-subject') as string;
     const chapterId = formData.get('video-chapter') as string;
@@ -423,6 +454,7 @@ export async function getActiveQuote(): Promise<Quote | null> {
 }
 
 export async function addQuotes(quotesText: string): Promise<{ success: true, newQuotes: Quote[] } | { error: string }> {
+  if (!await isAdmin()) return { error: "You are not authorized to perform this action." };
   const quotes = quotesText.split('\n').map(q => q.trim()).filter(q => q !== '');
 
   if (quotes.length === 0) {
@@ -449,6 +481,7 @@ export async function addQuotes(quotesText: string): Promise<{ success: true, ne
 }
 
 export async function deleteQuote(quoteId: string) {
+    if (!await isAdmin()) return { error: "You are not authorized to perform this action." };
     if (!quoteId) {
         return { error: 'Invalid quote ID.' };
     }
@@ -464,6 +497,7 @@ export async function deleteQuote(quoteId: string) {
 }
 
 export async function setActiveQuote(quoteId: string) {
+    if (!await isAdmin()) return { error: "You are not authorized to perform this action." };
     try {
         const quotesCol = collection(db, 'quotes');
         const batch = writeBatch(db);
@@ -502,6 +536,7 @@ export async function getImportantMessage(): Promise<ImportantMessage | null> {
 }
 
 export async function updateImportantMessage(formData: FormData) {
+    if (!await isAdmin()) return { error: "You are not authorized to perform this action." };
     const title = formData.get('message-title') as string;
     const type = formData.get('message-type') as 'text' | 'image';
     const content = formData.get('message-content') as string;
@@ -577,6 +612,7 @@ async function parseCsvToQuestions(file: File): Promise<Question[]> {
 }
 
 export async function addPracticeSet(formData: FormData) {
+    if (!await isAdmin()) return { error: "You are not authorized to perform this action." };
     const title = formData.get('practice-title') as string;
     const subjectId = formData.get('practice-subject') as string;
     const chapterId = formData.get('practice-chapter') as string;
@@ -674,6 +710,7 @@ export async function getPracticeSetQuestions(id: string): Promise<PracticeSet |
 
 
 export async function addNewspaper(formData: FormData) {
+    if (!await isAdmin()) return { error: "You are not authorized to perform this action." };
     const name = formData.get('newspaper-name') as string;
     const dateStr = formData.get('newspaper-date') as string;
     const file = formData.get('newspaper-file') as File | null;
@@ -751,6 +788,7 @@ async function parseVocabularyCsv(file: File): Promise<Omit<VocabularyItem, 'id'
 }
 
 export async function addVocabulary(formData: FormData) {
+    if (!await isAdmin()) return { error: "You are not authorized to perform this action." };
     const type = formData.get('vocab-section') as VocabularyType;
     const file = formData.get('vocab-file') as File | null;
 
@@ -827,6 +865,7 @@ async function parseQuizCsvToQuestions(file: File): Promise<QuizQuestion[]> {
 }
 
 export async function addQuiz(formData: FormData) {
+    if (!await isAdmin()) return { error: "You are not authorized to perform this action." };
     const title = formData.get('quiz-title') as string;
     const subjectId = formData.get('quiz-subject') as string;
     const chapterId = formData.get('quiz-chapter') as string;
@@ -864,6 +903,7 @@ export async function addQuiz(formData: FormData) {
 }
 
 export async function addPyq(formData: FormData) {
+    if (!await isAdmin()) return { error: "You are not authorized to perform this action." };
     const year = parseInt(formData.get('pyq-year') as string, 10);
     const tier = formData.get('pyq-tier') as string;
     const setName = formData.get('pyq-set-name') as string;

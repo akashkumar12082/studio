@@ -3,6 +3,7 @@
 
 import * as React from "react";
 import { useState, useEffect, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { 
     addSubject, getSubjects, deleteSubject, 
     addChapter, getChapters, deleteChapter, 
@@ -18,7 +19,7 @@ import {
     type Subject, type Chapter, type Quote, type ImportantMessage 
 } from './actions';
 import { useToast } from "@/hooks/use-toast";
-import { ShieldCheck, PlusCircle, Trash2, BookOpen, Dumbbell, BrainCircuit, Youtube, FolderPlus, FileUp, Link, Upload, Quote as QuoteIcon, History, SpellCheck, UploadCloud, Video, Megaphone, Newspaper as NewspaperIcon, Calendar as CalendarIcon, FileText, Loader2 } from "lucide-react";
+import { ShieldCheck, PlusCircle, Trash2, BookOpen, Dumbbell, BrainCircuit, Youtube, FolderPlus, FileUp, Link, Upload, Quote as QuoteIcon, History, SpellCheck, UploadCloud, Video, Megaphone, Newspaper as NewspaperIcon, Calendar as CalendarIcon, FileText, Loader2, Ban } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
@@ -33,6 +34,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Calendar } from "@/components/ui/calendar";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
+import { useAuth } from "@/hooks/use-auth";
 
 const defaultMessage: ImportantMessage = { 
     id: 'current',
@@ -45,12 +47,15 @@ const defaultMessage: ImportantMessage = {
 };
 
 export default function AdminPage() {
+    const { user, loading, isAdmin } = useAuth();
+    const router = useRouter();
+
     const [subjects, setSubjects] = useState<Subject[]>([]);
     const [chapters, setChapters] = useState<Chapter[]>([]);
     const [quotes, setQuotes] = useState<Quote[]>([]);
     const [importantMessage, setImportantMessage] = useState<ImportantMessage>(defaultMessage);
 
-    const [isLoading, setIsLoading] = useState(true);
+    const [isPageLoading, setIsPageLoading] = useState(true);
 
     const [isPending, startTransition] = useTransition();
     const { toast } = useToast();
@@ -72,7 +77,7 @@ export default function AdminPage() {
 
 
     const fetchAllData = React.useCallback(async () => {
-        setIsLoading(true);
+        setIsPageLoading(true);
         const [subjectsData, chaptersData, quotesData, messageData] = await Promise.all([
             getSubjects(),
             getChapters(),
@@ -85,12 +90,18 @@ export default function AdminPage() {
         setQuotes(quotesData);
         if (messageData) setImportantMessage(messageData);
         
-        setIsLoading(false);
+        setIsPageLoading(false);
     }, []);
 
     useEffect(() => {
-        fetchAllData();
-    }, [fetchAllData]);
+        if (!loading) {
+            if (!user || !isAdmin) {
+                router.push('/dashboard');
+            } else {
+                fetchAllData();
+            }
+        }
+    }, [user, loading, isAdmin, router, fetchAllData]);
 
     const handleAction = async (
         action: () => Promise<any>, 
@@ -203,6 +214,29 @@ export default function AdminPage() {
 
     const [newspaperDate, setNewspaperDate] = useState<Date | undefined>(new Date());
 
+  if (loading || !user || !isAdmin) {
+    return (
+      <div className="flex h-screen items-center justify-center">
+        <Loader2 className="h-12 w-12 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  if (!isAdmin) {
+     return (
+        <div className="flex flex-col gap-6 items-center justify-center h-full">
+            <div className="flex items-center gap-3 bg-destructive/10 p-4 rounded-lg">
+                <Ban className="h-8 w-8 text-destructive" />
+                <div>
+                    <h1 className="text-2xl font-bold text-destructive">Access Denied</h1>
+                    <p className="text-destructive/80">You do not have permission to view this page.</p>
+                </div>
+            </div>
+             <Button onClick={() => router.push('/dashboard')}>Go to Dashboard</Button>
+        </div>
+     )
+  }
+
   return (
     <div className="flex flex-col gap-6">
        <div className="flex items-center gap-3">
@@ -240,7 +274,7 @@ export default function AdminPage() {
                         <CardDescription>Display an important message or announcement on the home page.</CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-6 md:w-1/2">
-                        {isLoading ? (
+                        {isPageLoading ? (
                              <div className="flex justify-center items-center h-24">
                                 <Loader2 className="h-6 w-6 animate-spin" />
                             </div>
@@ -305,7 +339,7 @@ export default function AdminPage() {
                             <CardDescription>View or remove existing subjects.</CardDescription>
                         </CardHeader>
                         <CardContent>
-                            {isLoading ? (
+                            {isPageLoading ? (
                                 <div className="flex justify-center items-center h-24">
                                     <Loader2 className="h-6 w-6 animate-spin" />
                                 </div>
@@ -363,7 +397,7 @@ export default function AdminPage() {
                             <CardDescription>View or remove chapters within a subject.</CardDescription>
                         </CardHeader>
                         <CardContent>
-                             {isLoading ? (
+                             {isPageLoading ? (
                                 <div className="flex justify-center items-center h-24">
                                     <Loader2 className="h-6 w-6 animate-spin" />
                                 </div>
@@ -436,7 +470,7 @@ export default function AdminPage() {
                             <CardDescription>Set the active quote of the day or remove existing ones.</CardDescription>
                         </CardHeader>
                         <CardContent>
-                            {isLoading ? (
+                            {isPageLoading ? (
                                 <div className="flex justify-center items-center h-24">
                                     <Loader2 className="h-6 w-6 animate-spin" />
                                 </div>
