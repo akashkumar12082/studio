@@ -1,9 +1,7 @@
 
 // Import the functions you need from the SDKs you need
-import { initializeApp, getApps, getApp, type FirebaseOptions } from "firebase/app";
+import { initializeApp, getApps, getApp, type FirebaseApp, type FirebaseOptions } from "firebase/app";
 import { getAnalytics, isSupported } from "firebase/analytics";
-// TODO: Add SDKs for Firebase products that you want to use
-// https://firebase.google.com/docs/web/setup#available-libraries
 
 // Your web app's Firebase configuration
 // For Firebase JS SDK v7.20.0 and later, measurementId is optional
@@ -17,14 +15,23 @@ const firebaseConfig: FirebaseOptions = {
   measurementId: process.env.NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID
 };
 
-
-// Initialize Firebase
-const app = !getApps().length ? initializeApp(firebaseConfig) : getApp();
-
-// Initialize Analytics if supported
-if (typeof window !== 'undefined' && firebaseConfig.projectId) {
-    isSupported().then(yes => yes ? getAnalytics(app) : null);
+// Initialize Firebase for client-side
+function createFirebaseApp(config: FirebaseOptions): FirebaseApp {
+  if (!getApps().length) {
+    return initializeApp(config);
+  }
+  return getApp();
 }
 
+const firebaseApp = createFirebaseApp(firebaseConfig);
 
-export default app;
+// Initialize Analytics if supported and on client-side
+if (typeof window !== 'undefined') {
+  isSupported().then(yes => {
+    if (yes) {
+      getAnalytics(firebaseApp);
+    }
+  });
+}
+
+export default firebaseApp;

@@ -18,49 +18,47 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
-  const [auth, setAuth] = useState<Auth | null>(null);
   const router = useRouter();
-  
+
   useEffect(() => {
-    // getAuth() can be called anywhere, but it's best to call it inside useEffect
-    // to ensure it's only executed on the client-side.
+    // getAuth() must be called on the client-side
     const authInstance = getAuth(firebaseApp);
-    setAuth(authInstance);
 
     const unsubscribe = onAuthStateChanged(authInstance, (user) => {
       setUser(user);
       setLoading(false);
     });
 
+    // Cleanup subscription on unmount
     return () => unsubscribe();
   }, []);
 
   const signInWithGoogle = async () => {
-    if (!auth) return;
+    const authInstance = getAuth(firebaseApp);
     setLoading(true);
     const googleProvider = new GoogleAuthProvider();
     try {
-      await signInWithPopup(auth, googleProvider);
-      // The onAuthStateChanged listener will handle the user state update and navigation
+      await signInWithPopup(authInstance, googleProvider);
+      // onAuthStateChanged will handle the user state update and navigation
     } catch (error) {
       console.error("Error during Google sign-in:", error);
       // Let the caller handle UI feedback
+      setLoading(false); // Stop loading on error
       throw error;
-    } finally {
-        // Do not set loading to false here, onAuthStateChanged will do it
     }
   };
 
   const logout = async () => {
-    if (!auth) return;
+    const authInstance = getAuth(firebaseApp);
     setLoading(true);
     try {
-      await signOut(auth);
+      await signOut(authInstance);
       router.push('/login');
     } catch (error) {
        console.error("Error signing out:", error);
     } finally {
-       setLoading(false);
+       // onAuthStateChanged will set user to null, and loading will be handled there.
+       // setLoading(false);
     }
   };
 
