@@ -15,23 +15,28 @@ const firebaseConfig: FirebaseOptions = {
 };
 
 // Initialize Firebase for client-side
-let firebaseApp: FirebaseApp;
-
-if (typeof window !== 'undefined') {
-  if (!getApps().length) {
-    // Ensure all required config values are present before initializing
-    if (firebaseConfig.apiKey && firebaseConfig.projectId) {
-      firebaseApp = initializeApp(firebaseConfig);
-      // Initialize Analytics if supported
-      isSupported().then(yes => {
-        if (yes) {
-          getAnalytics(firebaseApp);
+function createFirebaseApp(config: FirebaseOptions): FirebaseApp {
+    if (!getApps().length) {
+        // Ensure all required config values are present before initializing
+        if (config.apiKey && config.projectId) {
+            const app = initializeApp(config);
+            // Initialize Analytics if supported
+            if (typeof window !== 'undefined') {
+                isSupported().then(yes => {
+                    if (yes) {
+                        getAnalytics(app);
+                    }
+                });
+            }
+            return app;
+        } else {
+            // This should not happen if environment variables are set correctly
+            throw new Error("Missing Firebase configuration values. Check your .env file.");
         }
-      });
     }
-  } else {
-    firebaseApp = getApp();
-  }
+    return getApp();
 }
 
-export default firebaseApp!;
+const firebaseApp = createFirebaseApp(firebaseConfig);
+
+export default firebaseApp;
