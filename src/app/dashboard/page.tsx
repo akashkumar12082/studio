@@ -1,0 +1,119 @@
+import Link from "next/link";
+import {
+  BrainCircuit,
+  Dumbbell,
+  LayoutGrid,
+  Library,
+  Newspaper,
+  Quote,
+  Sparkles,
+  SpellCheck,
+  Target,
+  Youtube,
+} from "lucide-react";
+import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
+
+const features = [
+  {
+    title: "AI Doubt Solver",
+    description: "Get instant answers to your questions.",
+    icon: Sparkles,
+    href: "/dashboard/doubts",
+    color: "text-purple-500",
+    bgColor: "bg-purple-50",
+  },
+  {
+    title: "Motivational Quotes",
+    description: "Stay inspired on your journey.",
+    icon: Quote,
+    href: "/dashboard/quotes",
+    color: "text-amber-500",
+    bgColor: "bg-amber-50",
+  },
+  {
+    title: "PDF Library",
+    description: "Access a rich collection of study materials.",
+    icon: Library,
+    href: "/dashboard/library",
+    color: "text-green-500",
+    bgColor: "bg-green-50",
+  },
+  {
+    title: "Practice Zone",
+    description: "Hone your skills with topic-wise questions.",
+    icon: Dumbbell,
+    href: "/dashboard/practice",
+    color: "text-red-500",
+    bgColor: "bg-red-50",
+  },
+  {
+    title: "Quiz Zone",
+    description: "Test your knowledge and track your progress.",
+    icon: BrainCircuit,
+    href: "/dashboard/quizzes",
+    color: "text-sky-500",
+    bgColor: "bg-sky-50",
+  },
+  {
+    title: "Video Lectures",
+    description: "Learn from the best with curated video content.",
+    icon: Youtube,
+    href: "/dashboard/videos",
+    color: "text-rose-500",
+    bgColor: "bg-rose-50",
+  },
+  {
+    title: "Daily Newspaper",
+    description: "Stay updated with the latest current affairs.",
+    icon: Newspaper,
+    href: "/dashboard/newspaper",
+    color: "text-blue-500",
+    bgColor: "bg-blue-50",
+  },
+  {
+    title: "Vocabulary Builder",
+    description: "Improve your word power daily.",
+    icon: SpellCheck,
+    href: "/dashboard/vocabulary",
+    color: "text-indigo-500",
+    bgColor: "bg-indigo-50",
+  },
+  {
+    title: "Target Tracker",
+    description: "Plan and track your study goals.",
+    icon: Target,
+    href: "/dashboard/tracker",
+    color: "text-pink-500",
+    bgColor: "bg-pink-50",
+  },
+];
+
+export default function DashboardHomePage() {
+  return (
+    <div className="flex flex-col gap-6">
+      <div>
+        <h1 className="text-3xl font-bold tracking-tight">Welcome, Akash!</h1>
+        <p className="text-muted-foreground">
+          Here&apos;s your command center for SSC preparation. Let&apos;s get started.
+        </p>
+      </div>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        {features.map((feature) => (
+          <Link href={feature.href} key={feature.title} className="group">
+            <Card className="h-full hover:border-primary/80 hover:shadow-lg transition-all duration-300">
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">{feature.title}</CardTitle>
+                <div className={`p-2 rounded-lg ${feature.bgColor} dark:bg-opacity-20`}>
+                    <feature.icon className={`h-5 w-5 ${feature.color}`} />
+                </div>
+              </CardHeader>
+              <CardContent>
+                <p className="text-xs text-muted-foreground">{feature.description}</p>
+              </CardContent>
+            </Card>
+          </Link>
+        ))}
+      </div>
+    </div>
+  );
+}
