@@ -3,7 +3,7 @@
 
 import { useState, useEffect, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Clock, ChevronLeft, ChevronRight, X, Check } from 'lucide-react';
+import { Clock, ChevronLeft, ChevronRight, X, Check, Bookmark } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
@@ -11,6 +11,8 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Label } from '@/components/ui/label';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { Logo } from '@/components/logo';
+import { cn } from '@/lib/utils';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 
 function QuizSession() {
     const router = useRouter();
@@ -37,6 +39,7 @@ function QuizSession() {
     const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
     const [selectedAnswers, setSelectedAnswers] = useState<(string | null)[]>(new Array(allQuestions.length).fill(null));
     const [timeLeft, setTimeLeft] = useState(timeLimitInMinutes * 60);
+    const [bookmarked, setBookmarked] = useState<boolean[]>(new Array(allQuestions.length).fill(false));
 
     useEffect(() => {
         const timer = setInterval(() => {
@@ -50,6 +53,7 @@ function QuizSession() {
             });
         }, 1000);
         return () => clearInterval(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
     const formatTime = (seconds: number) => {
@@ -76,9 +80,10 @@ function QuizSession() {
         setSelectedAnswers(newAnswers);
     };
 
-    const handleMarkForReview = () => {
-        // This would be implemented with more complex state
-        console.log(`Question ${currentQuestionIndex + 1} marked for review.`);
+    const handleToggleBookmark = () => {
+        const newBookmarked = [...bookmarked];
+        newBookmarked[currentQuestionIndex] = !newBookmarked[currentQuestionIndex];
+        setBookmarked(newBookmarked);
     };
     
     const handleClearResponse = () => {
@@ -135,7 +140,18 @@ function QuizSession() {
                            <div className="flex justify-between items-center">
                              <CardTitle>Question {currentQuestionIndex + 1}/{allQuestions.length}</CardTitle>
                              <div className="flex gap-2">
-                                <Button variant="outline" size="sm" onClick={handleMarkForReview}>Mark for Review</Button>
+                                <TooltipProvider>
+                                <Tooltip>
+                                    <TooltipTrigger asChild>
+                                        <Button variant="outline" size="icon" onClick={handleToggleBookmark}>
+                                            <Bookmark className={cn("h-4 w-4", bookmarked[currentQuestionIndex] && "fill-amber-400 text-amber-500")} />
+                                        </Button>
+                                    </TooltipTrigger>
+                                    <TooltipContent>
+                                        <p>{bookmarked[currentQuestionIndex] ? 'Remove Bookmark' : 'Bookmark Question'}</p>
+                                    </TooltipContent>
+                                </Tooltip>
+                                </TooltipProvider>
                                 <Button variant="destructive" size="sm" onClick={handleClearResponse}>Clear Response</Button>
                              </div>
                            </div>
@@ -198,6 +214,7 @@ function QuizSession() {
                             {allQuestions.map((q, index) => {
                                 const isAnswered = selectedAnswers[index] !== null;
                                 const isCurrent = index === currentQuestionIndex;
+                                const isBookmarked = bookmarked[index];
                                 return (
                                 <Button
                                     key={q.id}
@@ -206,7 +223,8 @@ function QuizSession() {
                                     className={cn(
                                         'h-10 w-10',
                                         isCurrent && 'ring-2 ring-primary ring-offset-2',
-                                        isAnswered && 'bg-green-600 hover:bg-green-700 text-white'
+                                        isBookmarked && 'bg-amber-300 hover:bg-amber-400 text-amber-900 border-amber-400',
+                                        isAnswered && !isBookmarked && 'bg-green-600 hover:bg-green-700 text-white'
                                     )}
                                     onClick={() => setCurrentQuestionIndex(index)}
                                 >
@@ -215,6 +233,11 @@ function QuizSession() {
                                 )
                             })}
                         </CardContent>
+                         <CardFooter className="flex-col items-start gap-2 pt-4 text-sm text-muted-foreground">
+                            <div className="flex items-center gap-2"><div className="w-4 h-4 rounded-full bg-green-600" /> Answered</div>
+                            <div className="flex items-center gap-2"><div className="w-4 h-4 rounded-full bg-amber-300" /> Bookmarked</div>
+                            <div className="flex items-center gap-2"><div className="w-4 h-4 rounded-full border bg-background" /> Unanswered</div>
+                         </CardFooter>
                     </Card>
                 </div>
             </main>
