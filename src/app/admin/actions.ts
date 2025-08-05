@@ -46,6 +46,7 @@ export interface PracticeSet {
     subjectId: string;
     chapterId: string;
     questions: Question[];
+    createdAt: Date;
 }
 
 export interface Question {
@@ -577,7 +578,7 @@ export async function getPracticeSets() {
     const subjectMap = new Map(subjects.map(s => [s.id, s.name]));
     const chapterMap = new Map(chapters.map(c => [c.id, c.name]));
 
-    const groupedData: Record<string, Record<string, Omit<PracticeSet, 'questions'>[]>> = {};
+    const groupedData: Record<string, Record<string, Omit<PracticeSet, 'questions' | 'createdAt'>[]>> = {};
 
     for (const set of practiceSetList) {
         const subjectName = subjectMap.get(set.subjectId);
@@ -591,7 +592,7 @@ export async function getPracticeSets() {
                 groupedData[subjectName][chapterName] = [];
             }
             // Exclude questions array from the main list view for performance
-            const { questions, ...setData } = set;
+            const { questions, createdAt, ...setData } = set;
             groupedData[subjectName][chapterName].push(setData);
         }
     }
@@ -606,7 +607,13 @@ export async function getPracticeSetQuestions(id: string): Promise<PracticeSet |
         const docSnap = await getDoc(docRef);
 
         if (docSnap.exists()) {
-            return { id: docSnap.id, ...docSnap.data() } as PracticeSet;
+            const data = docSnap.data();
+            const createdAtTimestamp = data.createdAt as Timestamp;
+            return {
+                id: docSnap.id,
+                ...data,
+                createdAt: createdAtTimestamp.toDate(),
+            } as PracticeSet;
         } else {
             console.log("No such document!");
             return null;
