@@ -3,7 +3,7 @@
 'use client';
 
 import { useState } from "react";
-import { ShieldCheck, PlusCircle, Trash2, BookOpen, Dumbbell, BrainCircuit, Youtube, FolderPlus, FileUp, Link, Upload, Quote, History, SpellCheck, UploadCloud, Video, Megaphone, Newspaper as NewspaperIcon, Calendar as CalendarIcon } from "lucide-react";
+import { ShieldCheck, PlusCircle, Trash2, BookOpen, Dumbbell, BrainCircuit, Youtube, FolderPlus, FileUp, Link, Upload, Quote, History, SpellCheck, UploadCloud, Video, Megaphone, Newspaper as NewspaperIcon, Calendar as CalendarIcon, FileText } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
@@ -56,6 +56,7 @@ export default function AdminPage() {
     const [practiceUploadType, setPracticeUploadType] = useState<"file" | "url">("file");
     const [pyqUploadType, setPyqUploadType] = useState<"file" | "url">("file");
     const [vocabUploadType, setVocabUploadType] = useState<"file" | "url">("file");
+    const [quoteUploadType, setQuoteUploadType] = useState<"text" | "file">("text");
     const [newspaperUploadType, setNewspaperUploadType] = useState<"file" | "url">("file");
     const [messageType, setMessageType] = useState<"text" | "image">("text");
     const [newspaperDate, setNewspaperDate] = useState<Date | undefined>(new Date());
@@ -297,14 +298,41 @@ export default function AdminPage() {
                     </Card>
                     <Card>
                         <CardHeader>
-                            <CardTitle>Add New Quotes in Bulk</CardTitle>
-                            <CardDescription>Add multiple motivational quotes. Enter one quote per line.</CardDescription>
+                            <CardTitle>Add New Quotes</CardTitle>
+                            <CardDescription>Add multiple motivational quotes by writing them or uploading a file.</CardDescription>
                         </CardHeader>
                         <CardContent className="space-y-4">
-                            <div className="space-y-2">
-                                <Label htmlFor="quote-text">Quotes</Label>
-                                <Textarea id="quote-text" placeholder="The secret of getting ahead is getting started.&#10;The will to win, the desire to succeed..." rows={5} />
-                            </div>
+                            <RadioGroup defaultValue="text" onValueChange={(value: "text" | "file") => setQuoteUploadType(value)} className="grid grid-cols-2 gap-4">
+                                <div>
+                                    <RadioGroupItem value="text" id="quote-text-option" className="peer sr-only" />
+                                    <Label htmlFor="quote-text-option" className="flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary">
+                                        <FileText className="mb-2 h-6 w-6" />
+                                        Write Text
+                                    </Label>
+                                </div>
+                                <div>
+                                    <RadioGroupItem value="file" id="quote-file-option" className="peer sr-only" />
+                                    <Label htmlFor="quote-file-option" className="flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary">
+                                        <Upload className="mb-2 h-6 w-6" />
+                                        Upload File
+                                    </Label>
+                                </div>
+                            </RadioGroup>
+
+                            {quoteUploadType === 'text' ? (
+                                <div className="space-y-2">
+                                    <Label htmlFor="quote-text">Quotes</Label>
+                                    <Textarea id="quote-text" placeholder="The secret of getting ahead is getting started.&#10;The will to win, the desire to succeed..." rows={5} />
+                                    <p className="text-sm text-muted-foreground">Enter one quote per line.</p>
+                                </div>
+                            ) : (
+                                <div className="space-y-2">
+                                    <Label htmlFor="quote-file">File (TXT or CSV)</Label>
+                                    <Input id="quote-file" type="file" accept=".txt,.csv" />
+                                    <p className="text-sm text-muted-foreground">Upload a file with one quote per line.</p>
+                                </div>
+                            )}
+
                             <Button className="w-full">
                                 <PlusCircle className="mr-2 h-4 w-4" />
                                 Add Quotes
