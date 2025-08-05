@@ -13,6 +13,9 @@ import {z} from 'genkit';
 
 const AIDoubtSolverInputSchema = z.object({
   question: z.string().describe('The question from the student.'),
+  screenshotDataUri: z.string().optional().describe(
+    "An optional screenshot of the doubt, as a data URI that must include a MIME type and use Base64 encoding. Expected format: 'data:<mimetype>;base64,<encoded_data>'."
+  ),
 });
 export type AIDoubtSolverInput = z.infer<typeof AIDoubtSolverInputSchema>;
 
@@ -34,6 +37,10 @@ const prompt = ai.definePrompt({
 
   A student has asked the following question:
   {{question}}
+  {{#if screenshotDataUri}}
+  They have also provided a screenshot for context:
+  {{media url=screenshotDataUri}}
+  {{/if}}
 
   Generate a helpful explanation for the student. Also, determine if a provided material would benefit the student's understanding of the answer to their doubt.
   Return a JSON object with the explanation and a boolean value for wouldBenefitFromSuppliedMaterial.

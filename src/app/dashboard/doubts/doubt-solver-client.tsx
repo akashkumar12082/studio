@@ -1,19 +1,22 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useRef } from 'react';
+import Image from 'next/image';
 import { useForm, type SubmitHandler } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { solveDoubtAction } from './actions';
-import type { AIDoubtSolverOutput } from '@/ai/flows/ai-doubt-solver';
+import type { AIDoubtSolverOutput, AIDoubtSolverInput } from '@/ai/flows/ai-doubt-solver';
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { Lightbulb, Loader2, Bot } from 'lucide-react';
+import { Lightbulb, Loader2, Bot, Upload, X } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
 
 const FormSchema = z.object({
   question: z.string().min(10, 'Please enter a question of at least 10 characters.'),
@@ -24,6 +27,8 @@ type FormValues = z.infer<typeof FormSchema>;
 export default function DoubtSolverClient() {
   const [result, setResult] = useState<AIDoubtSolverOutput | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [screenshot, setScreenshot] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
 
   const form = useForm<FormValues>({
@@ -33,11 +38,27 @@ export default function DoubtSolverClient() {
     },
   });
 
+  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setScreenshot(reader.result as string);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
   const onSubmit: SubmitHandler<FormValues> = async (data) => {
     setIsLoading(true);
     setResult(null);
 
-    const response = await solveDoubtAction(data);
+    const input: AIDoubtSolverInput = {
+      question: data.question,
+      ...(screenshot && { screenshotDataUri: screenshot }),
+    };
+
+    const response = await solveDoubtAction(input);
 
     if (response.success && response.data) {
       setResult(response.data);
@@ -60,10 +81,10 @@ export default function DoubtSolverClient() {
             <CardHeader>
               <CardTitle>Ask a Question</CardTitle>
               <CardDescription>
-                Enter your doubt below, and our AI tutor will provide an explanation.
+                Enter your doubt below, and our AI tutor will provide an explanation. You can also upload a screenshot.
               </CardDescription>
             </CardHeader>
-            <CardContent>
+            <CardContent className="space-y-4">
               <FormField
                 control={form.control}
                 name="question"
@@ -81,6 +102,41 @@ export default function DoubtSolverClient() {
                   </FormItem>
                 )}
               />
+
+              <div className="space-y-2">
+                <Label htmlFor="screenshot-upload">Upload Screenshot (Optional)</Label>
+                <Input
+                  id="screenshot-upload"
+                  type="file"
+                  accept="image/*"
+                  ref={fileInputRef}
+                  onChange={handleFileChange}
+                  className="hidden"
+                />
+                <Button 
+                    type="button" 
+                    variant="outline" 
+                    onClick={() => fileInputRef.current?.click()}
+                >
+                  <Upload className="mr-2 h-4 w-4" />
+                  Choose Image
+                </Button>
+              </div>
+
+              {screenshot && (
+                <div className="relative group w-48 h-48 border rounded-md overflow-hidden">
+                  <Image src={screenshot} alt="Screenshot preview" layout="fill" objectFit="cover" />
+                  <Button
+                    type="button"
+                    variant="destructive"
+                    size="icon"
+                    className="absolute top-1 right-1 h-7 w-7 opacity-0 group-hover:opacity-100 transition-opacity"
+                    onClick={() => setScreenshot(null)}
+                  >
+                    <X className="h-4 w-4" />
+                  </Button>
+                </div>
+              )}
             </CardContent>
             <CardFooter>
               <Button type="submit" disabled={isLoading}>
