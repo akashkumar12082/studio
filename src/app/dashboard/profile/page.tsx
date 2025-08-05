@@ -1,12 +1,18 @@
 
+'use client';
+
+import { useTheme } from "next-themes";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Label } from "@/components/ui/label";
-import { User, Mail, Award, CheckSquare } from "lucide-react";
+import { User, Mail, Award, CheckSquare, Sun, Moon } from "lucide-react";
+import { Switch } from "@/components/ui/switch";
 
 export default function ProfilePage() {
+  const { theme, setTheme } = useTheme();
+
   return (
     <div className="flex flex-col gap-8">
       <Card>
@@ -71,6 +77,25 @@ export default function ProfilePage() {
           </CardContent>
         </Card>
       </div>
+
+       <Card>
+          <CardHeader>
+            <CardTitle>Change Theme</CardTitle>
+            <CardDescription>Switch between light and dark mode.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="flex items-center space-x-2">
+                <Sun className="h-5 w-5"/>
+                <Switch
+                    id="theme-switch"
+                    checked={theme === 'dark'}
+                    onCheckedChange={(checked) => setTheme(checked ? 'dark' : 'light')}
+                />
+                <Moon className="h-5 w-5"/>
+                <Label htmlFor="theme-switch" className="sr-only">Toggle theme</Label>
+            </div>
+          </CardContent>
+        </Card>
     </div>
   );
 }
