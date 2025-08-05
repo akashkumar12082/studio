@@ -22,6 +22,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
   
   useEffect(() => {
+    // getAuth() can be called anywhere, but it's best to call it inside useEffect
+    // to ensure it's only executed on the client-side.
     const authInstance = getAuth(firebaseApp);
     setAuth(authInstance);
 
