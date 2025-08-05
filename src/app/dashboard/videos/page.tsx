@@ -1,8 +1,10 @@
+
 import Image from "next/image";
 import { Youtube, UploadCloud } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+
 
 const youtubePlaylists = [
   { title: "Complete Maths for SSC", creator: "Gagan Pratap", thumbnail: "https://placehold.co/600x400.png", dataAiHint: "math lecture" },
@@ -11,10 +13,21 @@ const youtubePlaylists = [
   { title: "GK/GS Marathon", creator: "Perchamm Classes", thumbnail: "https://placehold.co/600x400.png", dataAiHint: "history lesson" },
 ];
 
-const uploadedLectures = [
-    { title: "Advanced Algebra Session", creator: "Admin Upload", thumbnail: "https://placehold.co/600x400.png", dataAiHint: "algebra blackboard" },
-    { title: "Polity Masterclass", creator: "Admin Upload", thumbnail: "https://placehold.co/600x400.png", dataAiHint: "law books" },
-];
+const uploadedLecturesData = {
+    Maths: {
+        Algebra: [
+            { title: "Advanced Algebra Session", creator: "Admin Upload", thumbnail: "https://placehold.co/600x400.png", dataAiHint: "algebra blackboard" },
+        ],
+    },
+    GK: {
+        Polity: [
+            { title: "Polity Masterclass", creator: "Admin Upload", thumbnail: "https://placehold.co/600x400.png", dataAiHint: "law books" },
+        ],
+        History: [
+            { title: "Ancient History Overview", creator: "Admin Upload", thumbnail: "https://placehold.co/600x400.png", dataAiHint: "history scroll" },
+        ]
+    }
+};
 
 export default function VideoLecturesPage() {
   return (
@@ -42,9 +55,14 @@ export default function VideoLecturesPage() {
         <TabsContent value="youtube">
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 mt-4">
                 {youtubePlaylists.map((video) => (
-                    <Card key={video.title} className="overflow-hidden">
+                    <Card key={video.title} className="overflow-hidden group cursor-pointer">
                         <CardContent className="p-0">
-                            <Image src={video.thumbnail} alt={video.title} width={600} height={400} className="w-full h-40 object-cover" data-ai-hint={video.dataAiHint} />
+                            <div className="relative">
+                                <Image src={video.thumbnail} alt={video.title} width={600} height={400} className="w-full h-40 object-cover group-hover:scale-105 transition-transform duration-300" data-ai-hint={video.dataAiHint} />
+                                 <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                                    <Youtube className="h-12 w-12 text-white" />
+                                </div>
+                            </div>
                             <div className="p-4">
                                 <h3 className="font-semibold text-lg">{video.title}</h3>
                                 <p className="text-sm text-muted-foreground">{video.creator}</p>
@@ -54,20 +72,47 @@ export default function VideoLecturesPage() {
                 ))}
             </div>
         </TabsContent>
-        <TabsContent value="uploaded">
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 mt-4">
-                 {uploadedLectures.map((video) => (
-                    <Card key={video.title} className="overflow-hidden">
-                        <CardContent className="p-0">
-                            <Image src={video.thumbnail} alt={video.title} width={600} height={400} className="w-full h-40 object-cover" data-ai-hint={video.dataAiHint}/>
-                            <div className="p-4">
-                                <h3 className="font-semibold text-lg">{video.title}</h3>
-                                <p className="text-sm text-muted-foreground">{video.creator}</p>
-                            </div>
-                        </CardContent>
-                    </Card>
-                ))}
-            </div>
+        <TabsContent value="uploaded" className="mt-4">
+            <Card>
+                <CardContent className="p-0">
+                     <Accordion type="single" collapsible className="w-full">
+                        {Object.entries(uploadedLecturesData).map(([subject, chapters], subjectIndex) => (
+                            <AccordionItem value={`subject-${subjectIndex}`} key={subject} className="px-6 border-b last:border-b-0">
+                                <AccordionTrigger className="text-lg font-semibold">{subject}</AccordionTrigger>
+                                <AccordionContent>
+                                    <Accordion type="single" collapsible className="w-full">
+                                        {Object.entries(chapters).map(([chapter, videos], chapterIndex) => (
+                                            <AccordionItem value={`chapter-${chapterIndex}`} key={chapter} className="pl-4 border-none">
+                                                <AccordionTrigger>{chapter}</AccordionTrigger>
+                                                <AccordionContent className="pt-2">
+                                                    <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                                                        {videos.map((video) => (
+                                                            <Card key={video.title} className="overflow-hidden group cursor-pointer">
+                                                                <CardContent className="p-0">
+                                                                    <div className="relative">
+                                                                        <Image src={video.thumbnail} alt={video.title} width={600} height={400} className="w-full h-40 object-cover group-hover:scale-105 transition-transform duration-300" data-ai-hint={video.dataAiHint}/>
+                                                                         <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                                                                            <Youtube className="h-12 w-12 text-white" />
+                                                                        </div>
+                                                                    </div>
+                                                                    <div className="p-4">
+                                                                        <h3 className="font-semibold">{video.title}</h3>
+                                                                        <p className="text-sm text-muted-foreground">{video.creator}</p>
+                                                                    </div>
+                                                                </CardContent>
+                                                            </Card>
+                                                        ))}
+                                                    </div>
+                                                </AccordionContent>
+                                            </AccordionItem>
+                                        ))}
+                                    </Accordion>
+                                </AccordionContent>
+                            </AccordionItem>
+                        ))}
+                    </Accordion>
+                </CardContent>
+            </Card>
         </TabsContent>
       </Tabs>
     </div>
