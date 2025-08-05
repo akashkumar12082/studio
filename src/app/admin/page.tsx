@@ -3,7 +3,7 @@
 'use client';
 
 import { useState } from "react";
-import { ShieldCheck, PlusCircle, Trash2, BookOpen, Dumbbell, BrainCircuit, Youtube, FolderPlus, FileUp, Link, Upload, Quote, History, SpellCheck, UploadCloud, Video } from "lucide-react";
+import { ShieldCheck, PlusCircle, Trash2, BookOpen, Dumbbell, BrainCircuit, Youtube, FolderPlus, FileUp, Link, Upload, Quote, History, SpellCheck, UploadCloud, Video, Megaphone } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
@@ -37,6 +37,13 @@ const quotes = [
     { text: "Success is not final, failure is not fatal: it is the courage to continue that counts.", active: false },
 ];
 
+const importantMessage = { 
+  active: true,
+  type: 'text', // 'text' or 'image'
+  title: 'Important Announcement', 
+  content: 'The new test series for Tier 2 will begin next Monday. Prepare well!', 
+  imageUrl: 'https://placehold.co/1200x300.png',
+};
 
 export default function AdminPage() {
     const [pdfUploadType, setPdfUploadType] = useState<"file" | "url">("file");
@@ -45,6 +52,7 @@ export default function AdminPage() {
     const [practiceUploadType, setPracticeUploadType] = useState<"file" | "url">("file");
     const [pyqUploadType, setPyqUploadType] = useState<"file" | "url">("file");
     const [vocabUploadType, setVocabUploadType] = useState<"file" | "url">("file");
+    const [messageType, setMessageType] = useState<"text" | "image">("text");
 
   return (
     <div className="flex flex-col gap-6">
@@ -61,7 +69,8 @@ export default function AdminPage() {
       <Card>
         <Tabs defaultValue="subjects">
             <CardHeader>
-                <TabsList className="grid w-full grid-cols-4 md:grid-cols-9">
+                <TabsList className="grid w-full grid-cols-5 md:grid-cols-10">
+                    <TabsTrigger value="messages">Messages</TabsTrigger>
                     <TabsTrigger value="subjects">Subjects</TabsTrigger>
                     <TabsTrigger value="chapters">Chapters</TabsTrigger>
                     <TabsTrigger value="quotes">Quotes</TabsTrigger>
@@ -73,6 +82,61 @@ export default function AdminPage() {
                     <TabsTrigger value="vocabulary">Vocabulary</TabsTrigger>
                 </TabsList>
             </CardHeader>
+
+            <TabsContent value="messages" className="px-6">
+                 <Card>
+                    <CardHeader>
+                        <CardTitle>Important Message</CardTitle>
+                        <CardDescription>Display an important message or announcement on the home page.</CardDescription>
+                    </CardHeader>
+                    <CardContent className="space-y-6 md:w-1/2">
+                        <div className="space-y-2">
+                             <Label htmlFor="message-title">Message Title</Label>
+                             <Input id="message-title" placeholder="e.g., Important Announcement" defaultValue={importantMessage.title} />
+                        </div>
+
+                         <RadioGroup defaultValue={messageType} onValueChange={(value: "text" | "image") => setMessageType(value)} className="grid grid-cols-2 gap-4">
+                            <div>
+                                <RadioGroupItem value="text" id="text-option" className="peer sr-only" />
+                                <Label htmlFor="text-option" className="flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary">
+                                    <Quote className="mb-2 h-6 w-6" />
+                                    Text Message
+                                </Label>
+                            </div>
+                            <div>
+                                <RadioGroupItem value="image" id="image-option" className="peer sr-only" />
+                                <Label htmlFor="image-option" className="flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary">
+                                    <Upload className="mb-2 h-6 w-6" />
+                                    Image Upload
+                                </Label>
+                            </div>
+                        </RadioGroup>
+
+                        {messageType === 'text' ? (
+                             <div className="space-y-2">
+                                <Label htmlFor="message-content">Message Content</Label>
+                                <Textarea id="message-content" placeholder="Enter the message you want to display." defaultValue={importantMessage.content} rows={4}/>
+                            </div>
+                        ) : (
+                             <div className="space-y-2">
+                                <Label htmlFor="message-image">Image File</Label>
+                                <Input id="message-image" type="file" accept="image/*" />
+                                <p className="text-sm text-muted-foreground">Recommended aspect ratio: 4:1 (e.g., 1200x300 pixels).</p>
+                            </div>
+                        )}
+                        
+                        <div className="flex items-center space-x-2">
+                            <Switch id="message-active" defaultChecked={importantMessage.active} />
+                            <Label htmlFor="message-active">Show this message on the home page</Label>
+                        </div>
+
+                        <Button className="w-full">
+                            <Megaphone className="mr-2 h-4 w-4" />
+                            Update Message
+                        </Button>
+                    </CardContent>
+                </Card>
+            </TabsContent>
 
             <TabsContent value="subjects" className="px-6">
                 <div className="grid gap-6 md:grid-cols-2">

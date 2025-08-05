@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import {
   BrainCircuit,
   Dumbbell,
@@ -10,9 +11,11 @@ import {
   SpellCheck,
   Target,
   Youtube,
+  Megaphone,
 } from "lucide-react";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
 
 const features = [
   {
@@ -90,6 +93,17 @@ const quotes = [
 
 const dailyQuote = quotes.find(q => q.active)?.text || "The secret of getting ahead is getting started.";
 
+// Placeholder for important message
+const importantMessage = { 
+  active: true,
+  type: 'text', // 'text' or 'image'
+  title: 'Important Announcement', 
+  content: 'The new test series for Tier 2 will begin next Monday. Prepare well!', 
+  imageUrl: 'https://placehold.co/1200x300.png',
+  dataAiHint: 'announcement megaphone'
+};
+
+
 export default function DashboardHomePage() {
   return (
     <div className="flex flex-col gap-6">
@@ -99,6 +113,32 @@ export default function DashboardHomePage() {
           Here&apos;s your command center for SSC preparation. Let&apos;s get started.
         </p>
       </div>
+
+      {importantMessage.active && (
+         <Card className="overflow-hidden">
+          <CardHeader className="flex-row items-start bg-muted/50 gap-4 space-y-0">
+            <div className="bg-primary/10 p-2 rounded-md">
+                <Megaphone className="h-6 w-6 text-primary" />
+            </div>
+            <div className="flex-1">
+                <CardTitle>{importantMessage.title}</CardTitle>
+                {importantMessage.type === 'text' && <CardDescription>{importantMessage.content}</CardDescription>}
+            </div>
+          </CardHeader>
+          {importantMessage.type === 'image' && (
+             <CardContent className="p-0">
+                <Image 
+                    src={importantMessage.imageUrl} 
+                    alt={importantMessage.title}
+                    width={1200}
+                    height={300}
+                    className="w-full h-auto object-cover"
+                    data-ai-hint={importantMessage.dataAiHint}
+                />
+             </CardContent>
+          )}
+        </Card>
+      )}
 
       <Alert className="bg-amber-50 border-amber-200 dark:bg-amber-950/30 dark:border-amber-800">
         <Quote className="h-5 w-5 text-amber-600 dark:text-amber-400" />
@@ -128,5 +168,3 @@ export default function DashboardHomePage() {
     </div>
   );
 }
-
-    
