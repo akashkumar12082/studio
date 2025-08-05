@@ -3,7 +3,7 @@
 
 import * as React from "react";
 import { useState, useEffect, useTransition } from "react";
-import { addSubject, getSubjects, deleteSubject } from './actions';
+import { addSubject, getSubjects, deleteSubject, addChapter, getChapters, deleteChapter, type Chapter } from './actions';
 import { useToast } from "@/hooks/use-toast";
 import { ShieldCheck, PlusCircle, Trash2, BookOpen, Dumbbell, BrainCircuit, Youtube, FolderPlus, FileUp, Link, Upload, Quote, History, SpellCheck, UploadCloud, Video, Megaphone, Newspaper as NewspaperIcon, Calendar as CalendarIcon, FileText, Loader2 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -26,14 +26,6 @@ interface Subject {
   name: string;
 }
 
-// This is placeholder data. In a real application, this would come from a database.
-const chapters = {
-    Maths: ["Algebra", "Geometry", "Trigonometry"],
-    Reasoning: ["Syllogism", "Blood Relations", "Analogy"],
-    English: ["Sentence Improvement", "Error Spotting", "Idioms & Phrases"],
-    GK: ["History", "Polity", "Geography"],
-};
-
 const quotes = [
     { text: "The secret of getting ahead is getting started.", active: true },
     { text: "The will to win, the desire to succeed, the urge to reach your full potential... these are the keys that will unlock the door to personal excellence.", active: false },
@@ -50,16 +42,32 @@ const importantMessage = {
 
 export default function AdminPage() {
     const [subjects, setSubjects] = useState<Subject[]>([]);
-    const [isLoading, setIsLoading] = useState(true);
+    const [chapters, setChapters] = useState<Chapter[]>([]);
+    const [isLoadingSubjects, setIsLoadingSubjects] = useState(true);
+    const [isLoadingChapters, setIsLoadingChapters] = useState(true);
+
     const [isPending, startTransition] = useTransition();
     const { toast } = useToast();
     const subjectFormRef = React.useRef<HTMLFormElement>(null);
+    const chapterFormRef = React.useRef<HTMLFormElement>(null);
+
+    const fetchSubjects = async () => {
+        setIsLoadingSubjects(true);
+        const data = await getSubjects();
+        setSubjects(data);
+        setIsLoadingSubjects(false);
+    }
+
+    const fetchChapters = async () => {
+        setIsLoadingChapters(true);
+        const data = await getChapters();
+        setChapters(data);
+        setIsLoadingChapters(false);
+    }
 
     useEffect(() => {
-        getSubjects().then(data => {
-            setSubjects(data);
-            setIsLoading(false);
-        });
+        fetchSubjects();
+        fetchChapters();
     }, []);
 
     const handleAddSubject = async (formData: FormData) => {
@@ -70,27 +78,52 @@ export default function AdminPage() {
             } else {
                 toast({ title: 'Success', description: 'Subject added successfully.' });
                 subjectFormRef.current?.reset();
-                const data = await getSubjects();
-                setSubjects(data);
+                await fetchSubjects();
             }
         });
     };
 
     const handleDeleteSubject = async (subjectId: string) => {
         startTransition(async () => {
-            if (confirm('Are you sure you want to delete this subject?')) {
+            if (confirm('Are you sure you want to delete this subject? This might affect existing chapters.')) {
                 const result = await deleteSubject(subjectId);
                 if (result?.error) {
                     toast({ variant: 'destructive', title: 'Error', description: result.error });
                 } else {
                     toast({ title: 'Success', description: 'Subject deleted successfully.' });
-                    const data = await getSubjects();
-                    setSubjects(data);
+                    await Promise.all([fetchSubjects(), fetchChapters()]);
                 }
             }
         });
     };
     
+    const handleAddChapter = async (formData: FormData) => {
+        startTransition(async () => {
+            const result = await addChapter(formData);
+            if (result?.error) {
+                toast({ variant: 'destructive', title: 'Error', description: result.error });
+            } else {
+                toast({ title: 'Success', description: 'Chapter added successfully.' });
+                chapterFormRef.current?.reset();
+                await fetchChapters();
+            }
+        });
+    };
+
+    const handleDeleteChapter = async (chapterId: string) => {
+        startTransition(async () => {
+            if (confirm('Are you sure you want to delete this chapter?')) {
+                const result = await deleteChapter(chapterId);
+                if (result?.error) {
+                    toast({ variant: 'destructive', title: 'Error', description: result.error });
+                } else {
+                    toast({ title: 'Success', description: 'Chapter deleted successfully.' });
+                    await fetchChapters();
+                }
+            }
+        });
+    };
+
     const [pdfUploadType, setPdfUploadType] = useState<"file" | "url">("file");
     const [videoUploadType, setVideoUploadType] = useState<"file" | "url">("file");
     const [quizUploadType, setQuizUploadType] = useState<"file" | "url">("file");
@@ -195,7 +228,7 @@ export default function AdminPage() {
                             <CardDescription>View or remove existing subjects.</CardDescription>
                         </CardHeader>
                         <CardContent>
-                            {isLoading ? (
+                            {isLoadingSubjects ? (
                                 <div className="flex justify-center items-center h-24">
                                     <Loader2 className="h-6 w-6 animate-spin" />
                                 </div>
@@ -253,31 +286,35 @@ export default function AdminPage() {
                             <CardDescription>View or remove chapters within a subject.</CardDescription>
                         </CardHeader>
                         <CardContent>
-                             <Table>
-                                <TableHeader>
-                                    <TableRow>
-                                        <TableHead>Chapter</TableHead>
-                                        <TableHead>Subject</TableHead>
-                                        <TableHead className="text-right">Actions</TableHead>
-                                    </TableRow>
-                                </TableHeader>
-                                <TableBody>
-                                    {Object.entries(chapters).flatMap(([subject, chapterList]) => (
-                                        chapterList.map(chapter => (
-                                            <TableRow key={`${subject}-${chapter}`}>
-                                                <TableCell className="font-medium">{chapter}</TableCell>
-                                                <TableCell>{subject}</TableCell>
+                             {isLoadingChapters ? (
+                                <div className="flex justify-center items-center h-24">
+                                    <Loader2 className="h-6 w-6 animate-spin" />
+                                </div>
+                            ) : (
+                                <Table>
+                                    <TableHeader>
+                                        <TableRow>
+                                            <TableHead>Chapter</TableHead>
+                                            <TableHead>Subject</TableHead>
+                                            <TableHead className="text-right">Actions</TableHead>
+                                        </TableRow>
+                                    </TableHeader>
+                                    <TableBody>
+                                        {chapters.map(chapter => (
+                                            <TableRow key={chapter.id}>
+                                                <TableCell className="font-medium">{chapter.name}</TableCell>
+                                                <TableCell>{chapter.subjectName}</TableCell>
                                                 <TableCell className="text-right">
-                                                    <Button variant="ghost" size="icon">
+                                                    <Button variant="ghost" size="icon" onClick={() => handleDeleteChapter(chapter.id)} disabled={isPending}>
                                                         <Trash2 className="h-4 w-4 text-destructive" />
                                                         <span className="sr-only">Delete</span>
                                                     </Button>
                                                 </TableCell>
                                             </TableRow>
-                                        ))
-                                    ))}
-                                </TableBody>
-                            </Table>
+                                        ))}
+                                    </TableBody>
+                                </Table>
+                             )}
                         </CardContent>
                     </Card>
                     <Card>
@@ -285,28 +322,30 @@ export default function AdminPage() {
                             <CardTitle>Add New Chapter</CardTitle>
                             <CardDescription>Add a new chapter to an existing subject.</CardDescription>
                         </CardHeader>
-                        <CardContent className="space-y-4">
-                            <div className="space-y-2">
-                                <Label htmlFor="chapter-subject">Subject</Label>
-                                <Select>
-                                    <SelectTrigger id="chapter-subject">
-                                        <SelectValue placeholder="Select a subject" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        {subjects.map(subject => (
-                                            <SelectItem key={subject.id} value={subject.name.toLowerCase()}>{subject.name}</SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-                            </div>
-                            <div className="space-y-2">
-                                <Label htmlFor="chapter-name">Chapter Name</Label>
-                                <Input id="chapter-name" placeholder="e.g., Number System" />
-                            </div>
-                            <Button className="w-full">
-                                <FolderPlus className="mr-2 h-4 w-4" />
-                                Add Chapter
-                            </Button>
+                        <CardContent>
+                            <form ref={chapterFormRef} action={handleAddChapter} className="space-y-4">
+                                <div className="space-y-2">
+                                    <Label htmlFor="chapter-subject">Subject</Label>
+                                    <Select name="subject-id" required>
+                                        <SelectTrigger id="chapter-subject">
+                                            <SelectValue placeholder="Select a subject" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            {subjects.map(subject => (
+                                                <SelectItem key={subject.id} value={subject.id}>{subject.name}</SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                </div>
+                                <div className="space-y-2">
+                                    <Label htmlFor="chapter-name">Chapter Name</Label>
+                                    <Input id="chapter-name" name="chapter-name" placeholder="e.g., Number System" required />
+                                </div>
+                                <Button type="submit" className="w-full" disabled={isPending}>
+                                    {isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FolderPlus className="mr-2 h-4 w-4" />}
+                                    Add Chapter
+                                </Button>
+                            </form>
                         </CardContent>
                     </Card>
                 </div>
@@ -406,7 +445,7 @@ export default function AdminPage() {
                                 </SelectTrigger>
                                 <SelectContent>
                                     {subjects.map(subject => (
-                                        <SelectItem key={subject.id} value={subject.name.toLowerCase()}>{subject.name}</SelectItem>
+                                        <SelectItem key={subject.id} value={subject.id}>{subject.name}</SelectItem>
                                     ))}
                                 </SelectContent>
                             </Select>
@@ -418,10 +457,8 @@ export default function AdminPage() {
                                     <SelectValue placeholder="Select a chapter" />
                                 </SelectTrigger>
                                 <SelectContent>
-                                     {Object.entries(chapters).flatMap(([subject, chapterList]) => (
-                                        chapterList.map(chapter => (
-                                            <SelectItem key={`${subject}-${chapter}`} value={chapter.toLowerCase()}>{chapter}</SelectItem>
-                                        ))
+                                     {chapters.map(chapter => (
+                                        <SelectItem key={chapter.id} value={chapter.id}>{chapter.name}</SelectItem>
                                     ))}
                                 </SelectContent>
                             </Select>
@@ -490,7 +527,7 @@ export default function AdminPage() {
                                     </SelectTrigger>
                                     <SelectContent>
                                         {subjects.map(subject => (
-                                            <SelectItem key={subject.id} value={subject.name.toLowerCase()}>{subject.name}</SelectItem>
+                                            <SelectItem key={subject.id} value={subject.id}>{subject.name}</SelectItem>
                                         ))}
                                     </SelectContent>
                                 </Select>
@@ -502,10 +539,8 @@ export default function AdminPage() {
                                         <SelectValue placeholder="Select a chapter" />
                                     </SelectTrigger>
                                     <SelectContent>
-                                         {Object.entries(chapters).flatMap(([subject, chapterList]) => (
-                                            chapterList.map(chapter => (
-                                                <SelectItem key={`${subject}-${chapter}`} value={chapter.toLowerCase()}>{chapter}</SelectItem>
-                                            ))
+                                         {chapters.map(chapter => (
+                                            <SelectItem key={chapter.id} value={chapter.id}>{chapter.name}</SelectItem>
                                         ))}
                                     </SelectContent>
                                 </Select>
@@ -566,7 +601,7 @@ export default function AdminPage() {
                                     </SelectTrigger>
                                     <SelectContent>
                                         {subjects.map(subject => (
-                                            <SelectItem key={subject.id} value={subject.name.toLowerCase()}>{subject.name}</SelectItem>
+                                            <SelectItem key={subject.id} value={subject.id}>{subject.name}</SelectItem>
                                         ))}
                                     </SelectContent>
                                 </Select>
@@ -578,10 +613,8 @@ export default function AdminPage() {
                                         <SelectValue placeholder="Select a chapter" />
                                     </SelectTrigger>
                                     <SelectContent>
-                                         {Object.entries(chapters).flatMap(([subject, chapterList]) => (
-                                            chapterList.map(chapter => (
-                                                <SelectItem key={`${subject}-${chapter}`} value={chapter.toLowerCase()}>{chapter}</SelectItem>
-                                            ))
+                                         {chapters.map(chapter => (
+                                            <SelectItem key={chapter.id} value={chapter.id}>{chapter.name}</SelectItem>
                                         ))}
                                     </SelectContent>
                                 </Select>
@@ -620,7 +653,7 @@ export default function AdminPage() {
                                     </SelectTrigger>
                                     <SelectContent>
                                         {subjects.map(subject => (
-                                            <SelectItem key={subject.id} value={subject.name.toLowerCase()}>{subject.name}</SelectItem>
+                                            <SelectItem key={subject.id} value={subject.id}>{subject.name}</SelectItem>
                                         ))}
                                     </SelectContent>
                                 </Select>
@@ -632,10 +665,8 @@ export default function AdminPage() {
                                         <SelectValue placeholder="Select a chapter or category" />
                                     </SelectTrigger>
                                     <SelectContent>
-                                         {Object.entries(chapters).flatMap(([subject, chapterList]) => (
-                                            chapterList.map(chapter => (
-                                                <SelectItem key={`${subject}-${chapter}`} value={chapter.toLowerCase()}>{chapter}</SelectItem>
-                                            ))
+                                         {chapters.map(chapter => (
+                                            <SelectItem key={chapter.id} value={chapter.id}>{chapter.name}</SelectItem>
                                         ))}
                                     </SelectContent>
                                 </Select>
@@ -677,7 +708,7 @@ export default function AdminPage() {
                                 </SelectTrigger>
                                 <SelectContent>
                                     {subjects.map(subject => (
-                                        <SelectItem key={subject.id} value={subject.name.toLowerCase()}>{subject.name}</SelectItem>
+                                        <SelectItem key={subject.id} value={subject.id}>{subject.name}</SelectItem>
                                     ))}
                                 </SelectContent>
                             </Select>
@@ -689,10 +720,8 @@ export default function AdminPage() {
                                     <SelectValue placeholder="Select a chapter" />
                                 </SelectTrigger>
                                 <SelectContent>
-                                     {Object.entries(chapters).flatMap(([subject, chapterList]) => (
-                                        chapterList.map(chapter => (
-                                            <SelectItem key={`${subject}-${chapter}`} value={chapter.toLowerCase()}>{chapter}</SelectItem>
-                                        ))
+                                     {chapters.map(chapter => (
+                                        <SelectItem key={chapter.id} value={chapter.id}>{chapter.name}</SelectItem>
                                     ))}
                                 </SelectContent>
                             </Select>
@@ -754,7 +783,7 @@ export default function AdminPage() {
                                 </SelectTrigger>
                                 <SelectContent>
                                     {subjects.map(subject => (
-                                        <SelectItem key={subject.id} value={subject.name.toLowerCase()}>{subject.name}</SelectItem>
+                                        <SelectItem key={subject.id} value={subject.id}>{subject.name}</SelectItem>
                                     ))}
                                 </SelectContent>
                             </Select>
@@ -766,10 +795,8 @@ export default function AdminPage() {
                                     <SelectValue placeholder="Select a chapter" />
                                 </SelectTrigger>
                                 <SelectContent>
-                                     {Object.entries(chapters).flatMap(([subject, chapterList]) => (
-                                        chapterList.map(chapter => (
-                                            <SelectItem key={`${subject}-${chapter}`} value={chapter.toLowerCase()}>{chapter}</SelectItem>
-                                        ))
+                                     {chapters.map(chapter => (
+                                        <SelectItem key={chapter.id} value={chapter.id}>{chapter.name}</SelectItem>
                                     ))}
                                 </SelectContent>
                             </Select>
