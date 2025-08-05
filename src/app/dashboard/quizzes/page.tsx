@@ -1,3 +1,4 @@
+
 import Link from "next/link";
 import { BrainCircuit, Lock } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -13,10 +14,23 @@ const chapterQuizzes = {
 };
 
 const pyqQuizzes = {
-    "2024": ["Tier 1 - Set 1", "Tier 1 - Set 2", "Tier 2 - Paper 1"],
-    "2023": ["Tier 1 - Set 1", "Tier 1 - Set 2", "Tier 2 - Paper 1"],
-    "2022": ["Tier 1 - Set 1", "Tier 1 - Set 2"],
-    "2021": ["Tier 1 - Set 1"],
+    "2024": [
+        { name: "Tier 1 - Set 1", questions: 100, time: 60 },
+        { name: "Tier 1 - Set 2", questions: 100, time: 60 },
+        { name: "Tier 2 - Paper 1", questions: 130, time: 135 }
+    ],
+    "2023": [
+        { name: "Tier 1 - Set 1", questions: 100, time: 60 },
+        { name: "Tier 1 - Set 2", questions: 100, time: 60 },
+        { name: "Tier 2 - Paper 1", questions: 130, time: 135 }
+    ],
+    "2022": [
+        { name: "Tier 1 - Set 1", questions: 100, time: 60 },
+        { name: "Tier 1 - Set 2", questions: 100, time: 60 }
+    ],
+    "2021": [
+        { name: "Tier 1 - Set 1", questions: 100, time: 60 }
+    ],
 };
 
 export default function QuizZonePage() {
@@ -71,11 +85,12 @@ export default function QuizZonePage() {
                         <AccordionContent>
                         <div className="flex flex-col gap-2">
                             {sets.map(set => (
-                                <div key={set} className="flex items-center justify-between p-3 rounded-md bg-muted/50">
-                                    <p className="font-medium">{set}</p>
-                                    <Button disabled>
-                                        <Lock className="mr-2 h-4 w-4"/>
-                                        Unlock with Premium
+                                <div key={set.name} className="flex items-center justify-between p-3 rounded-md bg-muted/50">
+                                    <p className="font-medium">{set.name} ({set.questions} Qs)</p>
+                                    <Button asChild>
+                                        <Link href={`/dashboard/quiz/session?title=${encodeURIComponent(`${year} ${set.name}`)}&questions=${set.questions}&time=${set.time}`}>
+                                            Start Quiz
+                                        </Link>
                                     </Button>
                                 </div>
                             ))}

@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect, Suspense } from 'react';
@@ -8,30 +9,34 @@ import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Label } from '@/components/ui/label';
-import { AlertDialog, AlertDialogAction, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { Logo } from '@/components/logo';
-
-// Placeholder questions - in a real app, this would be fetched from an API
-const allQuestions = Array.from({ length: 25 }, (_, i) => ({
-  id: i + 1,
-  question: `What is the value of 'x' in the equation 2x + ${i + 3} = ${2 * (i + 1) + 10}? This is placeholder question number ${i + 1}.`,
-  options: [
-    `${i + 5}`,
-    `${i + 1}`,
-    `${i + 10 - (i+3-i-1)}`,
-    `${i * 2}`
-  ],
-  correctAnswer: `${i + 5}`,
-}));
 
 function QuizSession() {
     const router = useRouter();
     const searchParams = useSearchParams();
+    
     const title = searchParams.get('title') || 'Quiz Session';
+    const questionCount = parseInt(searchParams.get('questions') || '25', 10);
+    const timeLimitInMinutes = parseInt(searchParams.get('time') || String(questionCount), 10);
+
+    // Placeholder questions - in a real app, this would be fetched from an API based on title/id
+    const allQuestions = Array.from({ length: questionCount }, (_, i) => ({
+      id: i + 1,
+      question: `This is placeholder question number ${i + 1} for the '${decodeURIComponent(title)}' set. What is the value of 'x' in the equation 2x + ${i + 3} = ${2 * (i + 1) + 10}?`,
+      options: [
+        `${i + 5}`,
+        `${i + 1}`,
+        `${i + 10 - (i+3-i-1)}`,
+        `${i * 2}`
+      ],
+      correctAnswer: `${i + 5}`,
+    }));
+
 
     const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
     const [selectedAnswers, setSelectedAnswers] = useState<(string | null)[]>(new Array(allQuestions.length).fill(null));
-    const [timeLeft, setTimeLeft] = useState(25 * 60); // 25 minutes in seconds
+    const [timeLeft, setTimeLeft] = useState(timeLimitInMinutes * 60);
 
     useEffect(() => {
         const timer = setInterval(() => {
@@ -84,7 +89,7 @@ function QuizSession() {
 
     const handleSubmit = () => {
         // In a real app, you would calculate score and send results to the backend
-        router.push(`/dashboard/quiz/result?title=${encodeURIComponent(title)}`);
+        router.push(`/dashboard/quiz/result?title=${encodeURIComponent(title)}&total=${questionCount}`);
     };
 
     const currentQuestion = allQuestions[currentQuestionIndex];
@@ -110,12 +115,13 @@ function QuizSession() {
                             <AlertDialogHeader>
                             <AlertDialogTitle>Are you sure you want to submit?</AlertDialogTitle>
                             <AlertDialogDescription>
+                                You have answered {selectedAnswers.filter(a => a !== null).length} out of {questionCount} questions.
                                 Once submitted, you won't be able to change your answers.
                             </AlertDialogDescription>
                             </AlertDialogHeader>
                             <AlertDialogFooter>
-                            <AlertDialogAction onClick={handleSubmit}>Confirm Submit</AlertDialogAction>
-                            <AlertDialogAction>Cancel</AlertDialogAction>
+                                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                <AlertDialogAction onClick={handleSubmit}>Confirm Submit</AlertDialogAction>
                             </AlertDialogFooter>
                         </AlertDialogContent>
                     </AlertDialog>
@@ -153,9 +159,26 @@ function QuizSession() {
                                 <ChevronLeft className="mr-2 h-4 w-4" /> Previous
                             </Button>
                             {currentQuestionIndex === allQuestions.length - 1 ? (
-                                <Button onClick={handleSubmit} className="bg-green-600 hover:bg-green-700">
-                                    Save &amp; Submit
-                                </Button>
+                                 <AlertDialog>
+                                    <AlertDialogTrigger asChild>
+                                        <Button className="bg-green-600 hover:bg-green-700">
+                                            Save &amp; Submit
+                                        </Button>
+                                    </AlertDialogTrigger>
+                                    <AlertDialogContent>
+                                        <AlertDialogHeader>
+                                        <AlertDialogTitle>Are you sure you want to submit?</AlertDialogTitle>
+                                        <AlertDialogDescription>
+                                            You have answered {selectedAnswers.filter(a => a !== null).length} out of {questionCount} questions.
+                                            Once submitted, you won't be able to change your answers.
+                                        </AlertDialogDescription>
+                                        </AlertDialogHeader>
+                                        <AlertDialogFooter>
+                                            <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                            <AlertDialogAction onClick={handleSubmit}>Confirm Submit</AlertDialogAction>
+                                        </AlertDialogFooter>
+                                    </AlertDialogContent>
+                                </AlertDialog>
                             ) : (
                                 <Button onClick={handleNext}>
                                     Save &amp; Next <ChevronRight className="ml-2 h-4 w-4" />

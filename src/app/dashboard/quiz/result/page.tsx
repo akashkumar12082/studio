@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -7,25 +8,25 @@ import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { ResponsiveContainer, Bar, XAxis, YAxis, Tooltip, BarChart as RechartsBarChart } from 'recharts';
 
-// Placeholder data - in a real app, this would be passed from the quiz session
-const chartData = [
-  { name: 'Correct', value: 18, fill: 'hsl(var(--primary))' },
-  { name: 'Incorrect', value: 5, fill: 'hsl(var(--destructive))' },
-  { name: 'Unattempted', value: 2, fill: 'hsl(var(--muted-foreground))' },
-];
-
 export default function QuizResultPage() {
     const router = useRouter();
     const searchParams = useSearchParams();
     const title = searchParams.get('title') || 'Quiz Result';
+    const totalQuestions = parseInt(searchParams.get('total') || '25', 10);
 
-    // Placeholder results
-    const totalQuestions = 25;
-    const correctAnswers = 18;
-    const incorrectAnswers = 5;
-    const unattempted = 2;
+    // Placeholder results - in a real app, this would be passed from the quiz session or calculated
+    const correctAnswers = Math.floor(totalQuestions * 0.72);
+    const incorrectAnswers = Math.floor(totalQuestions * 0.2);
+    const unattempted = totalQuestions - correctAnswers - incorrectAnswers;
     const score = (correctAnswers / totalQuestions) * 100;
-    const timeTaken = "18:45"; // mm:ss format
+    const timeTaken = "18:45"; // mm:ss format - this would also be passed as a param ideally
+
+    const chartData = [
+      { name: 'Correct', value: correctAnswers, fill: 'hsl(var(--primary))' },
+      { name: 'Incorrect', value: incorrectAnswers, fill: 'hsl(var(--destructive))' },
+      { name: 'Unattempted', value: unattempted, fill: 'hsl(var(--muted-foreground))' },
+    ];
+
 
     return (
         <main className="min-h-screen bg-muted/40 p-4 sm:p-8 flex items-center justify-center">
