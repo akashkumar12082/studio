@@ -25,6 +25,7 @@ export interface Pdf {
     chapterId: string;
     url: string;
     size: number; // in bytes
+    storagePath: string;
 }
 
 export interface Video {
@@ -38,6 +39,22 @@ export interface Video {
     creator?: string; // For YouTube videos
     createdAt: Date;
 }
+
+export interface PracticeSet {
+    id: string;
+    title: string;
+    subjectId: string;
+    chapterId: string;
+    questions: Question[];
+}
+
+export interface Question {
+    questionText: string;
+    options: string[];
+    correctAnswer: string;
+    explanation?: string;
+}
+
 
 export interface GroupedPdfs {
     [subjectName: string]: {
@@ -112,9 +129,11 @@ export async function getChapters(): Promise<Chapter[]> {
         const chapterData = chapterDoc.data();
         let subjectName = 'Unknown';
         try {
-            const subjectDocRef = doc(db, 'subjects', chapterData.subjectId);
-            const subjectDoc = await getDoc(subjectDocRef);
-            subjectName = subjectDoc.exists() ? subjectDoc.data().name : 'Unknown';
+            if (chapterData.subjectId) {
+                const subjectDocRef = doc(db, 'subjects', chapterData.subjectId);
+                const subjectDoc = await getDoc(subjectDocRef);
+                subjectName = subjectDoc.exists() ? subjectDoc.data().name : 'Unknown';
+            }
         } catch (e) {
             console.error("Could not fetch subject for chapter", chapterDoc.id, e);
         }
@@ -203,7 +222,7 @@ export async function addPdf(formData: FormData) {
             return { error: "A URL is required for URL upload." };
         }
         downloadURL = url;
-        fileSize = 0;
+        fileSize = 0; // Cannot determine size from URL
     }
 
     try {
@@ -223,6 +242,11 @@ export async function addPdf(formData: FormData) {
 
     } catch (error) {
         console.error("Error adding PDF to Firestore:", error);
+        // If DB fails, delete the uploaded file to avoid orphaned files
+        if (storagePath) {
+            const fileRef = ref(storage, storagePath);
+            await deleteObject(fileRef);
+        }
         return { error: "Failed to add PDF information to database." };
     }
 }
@@ -480,4 +504,97 @@ export async function updateImportantMessage(formData: FormData) {
         console.error("Error updating important message:", error);
         return { error: "Failed to update important message." };
     }
+}
+
+// Function to parse CSV and return array of Question objects
+async function parseCsvToQuestions(file: File): Promise<Question[]> {
+    const text = await file.text();
+    const rows = text.split('\n').slice(1); // Skip header row
+    const questions: Question[] = [];
+
+    for (const row of rows) {
+        if (!row.trim()) continue;
+        const [questionText, ...optionsAndAnswer] = row.split(',');
+        const correctAnswer = optionsAndAnswer.pop()?.trim() || '';
+        const options = optionsAndAnswer.map(o => o.trim());
+        
+        questions.push({
+            questionText: questionText.trim(),
+            options,
+            correctAnswer
+        });
+    }
+    return questions;
+}
+
+export async function addPracticeSet(formData: FormData) {
+    const title = formData.get('practice-title') as string;
+    const subjectId = formData.get('practice-subject') as string;
+    const chapterId = formData.get('practice-chapter') as string;
+    const file = formData.get('practice-file') as File | null;
+
+    if (!title) return { error: "Practice Set Title is required." };
+    if (!subjectId) return { error: "Subject is required." };
+    if (!chapterId) return { error: "Chapter is required." };
+    if (!file || file.size === 0) return { error: "A CSV file is required." };
+    if (file.type !== 'text/csv') return { error: "Invalid file type. Please upload a CSV." };
+    
+    try {
+        const questions = await parseCsvToQuestions(file);
+        
+        if (questions.length === 0) {
+            return { error: "CSV file is empty or invalid." };
+        }
+
+        const practiceSetsCol = collection(db, 'practiceSets');
+        await addDoc(practiceSetsCol, {
+            title,
+            subjectId,
+            chapterId,
+            questions, // Store questions directly in the document
+            createdAt: new Date(),
+        });
+
+        revalidatePath('/admin');
+        revalidatePath('/dashboard/practice');
+        return { success: true, message: `Practice set '${title}' added successfully.` };
+
+    } catch (error) {
+        console.error("Error adding practice set:", error);
+        return { error: "Failed to add practice set." };
+    }
+}
+
+
+export async function getPracticeSets() {
+    const practiceSetsCol = collection(db, 'practiceSets');
+    const practiceSetSnapshot = await getDocs(practiceSetsCol);
+    const practiceSetList = practiceSetSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as PracticeSet));
+    
+    const subjects = await getSubjects();
+    const chapters = await getChapters();
+
+    const subjectMap = new Map(subjects.map(s => [s.id, s.name]));
+    const chapterMap = new Map(chapters.map(c => [c.id, c.name]));
+
+    const groupedData: Record<string, Record<string, Omit<PracticeSet, 'questions'>[]>> = {};
+
+    for (const set of practiceSetList) {
+        const subjectName = subjectMap.get(set.subjectId);
+        const chapterName = chapterMap.get(set.chapterId);
+
+        if (subjectName && chapterName) {
+            if (!groupedData[subjectName]) {
+                groupedData[subjectName] = {};
+            }
+            if (!groupedData[subjectName][chapterName]) {
+                groupedData[subjectName][chapterName] = [];
+            }
+            // Exclude questions array from the main list view for performance
+            const { questions, ...setData } = set;
+            groupedData[subjectName][chapterName].push(setData);
+        }
+    }
+
+    return groupedData;
 }

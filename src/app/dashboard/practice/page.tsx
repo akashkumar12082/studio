@@ -1,31 +1,16 @@
 
+'use client';
+
+import { useState, useEffect } from 'react';
 import Link from "next/link";
-import { Dumbbell, Bookmark } from "lucide-react";
+import { Dumbbell, Bookmark, Loader2, BookOpen } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
+import { getPracticeSets } from '@/app/admin/actions';
 
-const practiceData = {
-    Maths: {
-        Algebra: ["Type 1: Basic Formulas", "Type 2: Quadratic Equations", "Type 3: Polynomials"],
-        Geometry: ["Type 1: Circles", "Type 2: Triangles", "Type 3: Quadrilaterals"],
-        Trigonometry: ["Type 1: Ratios & Identities", "Type 2: Heights & Distances"],
-    },
-    Reasoning: {
-        Syllogism: ["Type 1: Two Statements", "Type 2: Three Statements", "Type 3: Possibility Cases"],
-        "Blood Relations": ["Type 1: Pointing To", "Type 2: Family Tree"],
-    },
-    English: {
-        "Sentence Improvement": ["Type 1: Tense-based", "Type 2: Preposition-based"],
-        "Error Spotting": ["Type 1: Subject-Verb Agreement", "Type 2: Article Errors"],
-    },
-    GK: {
-        History: ["Type 1: Ancient History", "Type 2: Medieval History", "Type 3: Modern History"],
-        Polity: ["Type 1: Articles & Schedules", "Type 2: Amendments & Acts"],
-        Geography: ["Type 1: Indian Geography", "Type 2: World Geography"],
-    },
-};
+type PracticeData = Awaited<ReturnType<typeof getPracticeSets>>;
 
 // Placeholder bookmarked questions. In a real app, this would be fetched from user data.
 const bookmarkedQuestionsData = {
@@ -56,7 +41,20 @@ const bookmarkedQuestionsData = {
 
 
 export default function PracticeZonePage() {
+  const [practiceData, setPracticeData] = useState<PracticeData>({});
+  const [isLoading, setIsLoading] = useState(true);
   const hasBookmarks = Object.keys(bookmarkedQuestionsData).length > 0;
+
+  useEffect(() => {
+    const fetchPracticeData = async () => {
+        setIsLoading(true);
+        const data = await getPracticeSets();
+        setPracticeData(data);
+        setIsLoading(false);
+    };
+    fetchPracticeData();
+  }, []);
+
   return (
     <div className="flex flex-col gap-6">
       <div className="flex items-center gap-3">
@@ -78,6 +76,17 @@ export default function PracticeZonePage() {
                         </TabsList>
                     </div>
                      <TabsContent value="chapters" className="m-0">
+                        {isLoading ? (
+                            <div className="flex justify-center items-center h-64">
+                                <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                            </div>
+                        ) : Object.keys(practiceData).length === 0 ? (
+                            <div className="text-center py-16 text-muted-foreground">
+                                <BookOpen className="mx-auto h-12 w-12 text-gray-300" />
+                                <p className="mt-4 font-semibold">No Practice Sets Found</p>
+                                <p>Practice sets added from the Admin Panel will appear here.</p>
+                            </div>
+                        ) : (
                          <Accordion type="multiple" className="w-full">
                             {Object.entries(practiceData).map(([subject, chapters], subjectIndex) => (
                                 <AccordionItem value={`subject-${subjectIndex}`} key={subject} className="px-6 last:border-b-0">
@@ -89,10 +98,10 @@ export default function PracticeZonePage() {
                                                     <AccordionTrigger>{chapter}</AccordionTrigger>
                                                     <AccordionContent className="space-y-2 pt-2">
                                                         {types.map(type => (
-                                                            <div key={type} className="flex items-center justify-between p-3 rounded-md bg-muted/50">
-                                                                <p className="font-medium">{type}</p>
+                                                            <div key={type.id} className="flex items-center justify-between p-3 rounded-md bg-muted/50">
+                                                                <p className="font-medium">{type.title}</p>
                                                                 <Button asChild>
-                                                                    <Link href={`/dashboard/quiz/session?title=${encodeURIComponent(`${chapter} - ${type}`)}`}>
+                                                                    <Link href={`/dashboard/quiz/session?title=${encodeURIComponent(type.title)}&practiceSetId=${type.id}`}>
                                                                         Start Practice
                                                                     </Link>
                                                                 </Button>
@@ -106,6 +115,7 @@ export default function PracticeZonePage() {
                                 </AccordionItem>
                             ))}
                          </Accordion>
+                        )}
                     </TabsContent>
                     <TabsContent value="bookmarks" className="m-0 p-0">
                          <Card>

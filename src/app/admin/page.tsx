@@ -8,6 +8,7 @@ import {
     addChapter, getChapters, deleteChapter, 
     addPdf,
     addVideo,
+    addPracticeSet,
     getQuotes, addQuotes, deleteQuote, setActiveQuote,
     updateImportantMessage, getImportantMessage,
     type Chapter, type Quote, type ImportantMessage 
@@ -60,6 +61,7 @@ export default function AdminPage() {
     const subjectFormRef = React.useRef<HTMLFormElement>(null);
     const chapterFormRef = React.useRef<HTMLFormElement>(null);
     const pdfFormRef = React.useRef<HTMLFormElement>(null);
+    const practiceFormRef = React.useRef<HTMLFormElement>(null);
     const quoteFormRef = React.useRef<HTMLFormElement>(null);
     const messageFormRef = React.useRef<HTMLFormElement>(null);
     const videoUploadedFormRef = React.useRef<HTMLFormElement>(null);
@@ -124,6 +126,7 @@ export default function AdminPage() {
         }
     }
     const handleAddPdf = (formData: FormData) => handleAction(() => addPdf(formData), 'PDF added successfully.', pdfFormRef);
+    const handleAddPracticeSet = (formData: FormData) => handleAction(() => addPracticeSet(formData), 'Practice Set added successfully.', practiceFormRef);
     
     const handleAddVideoUploaded = (formData: FormData) => handleAction(() => addVideo(formData), 'Uploaded video added successfully.', videoUploadedFormRef);
     const handleAddVideoYtSingle = (formData: FormData) => handleAction(() => addVideo(formData), 'YouTube video added successfully.', videoYtSingleFormRef);
@@ -139,7 +142,6 @@ export default function AdminPage() {
     const [pdfUploadType, setPdfUploadType] = useState<"file" | "url">("file");
     const [videoUploadType, setVideoUploadType] = useState<"file" | "url">("file");
     const [quizUploadType, setQuizUploadType] = useState<"file" | "url">("file");
-    const [practiceUploadType, setPracticeUploadType] = useState<"file" | "url">("file");
     const [pyqUploadType, setPyqUploadType] = useState<"file" | "url">("file");
     const [vocabUploadType, setVocabUploadType] = useState<"file" | "url">("file");
     const [quoteUploadType, setQuoteUploadType] = useState<"text" | "file">("text");
@@ -796,78 +798,57 @@ export default function AdminPage() {
             </TabsContent>
 
              <TabsContent value="practice" className="px-6">
-                 <Card>
-                    <CardHeader>
-                        <CardTitle>Add New Practice Questions</CardTitle>
-                        <CardDescription>Upload a CSV file or add a link for a practice set.</CardDescription>
-                    </CardHeader>
-                    <CardContent className="space-y-4 md:w-1/2">
-                        <div className="space-y-2">
-                            <Label htmlFor="practice-subject">Subject</Label>
-                            <Select>
-                                <SelectTrigger id="practice-subject">
-                                    <SelectValue placeholder="Select a subject" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    {subjects.map(subject => (
-                                        <SelectItem key={subject.id} value={subject.id}>{subject.name}</SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
-                        </div>
-                         <div className="space-y-2">
-                            <Label htmlFor="practice-chapter">Chapter</Label>
-                            <Select>
-                                <SelectTrigger id="practice-chapter">
-                                    <SelectValue placeholder="Select a chapter" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                     {chapters.map(chapter => (
-                                        <SelectItem key={chapter.id} value={chapter.id}>{chapter.name}</SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
-                        </div>
-                        <div className="space-y-2">
-                            <Label htmlFor="practice-title">Practice Set Title</Label>
-                            <Input id="practice-title" placeholder="e.g., Algebra Type 1 Practice" />
-                        </div>
-                        
-                        <RadioGroup defaultValue="file" onValueChange={(value: "file" | "url") => setPracticeUploadType(value)} className="grid grid-cols-2 gap-4">
-                            <div>
-                                <RadioGroupItem value="file" id="practice-file-option" className="peer sr-only" />
-                                <Label htmlFor="practice-file-option" className="flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary">
-                                    <Upload className="mb-2 h-6 w-6" />
-                                    File Upload
-                                </Label>
+                 <form ref={practiceFormRef} action={handleAddPracticeSet}>
+                     <Card>
+                        <CardHeader>
+                            <CardTitle>Add New Practice Questions</CardTitle>
+                            <CardDescription>Upload a CSV file for a practice set. The CSV should have columns: questionText, option1, option2, option3, option4, correctAnswer.</CardDescription>
+                        </CardHeader>
+                        <CardContent className="space-y-4 md:w-1/2">
+                            <div className="space-y-2">
+                                <Label htmlFor="practice-subject">Subject</Label>
+                                <Select name="practice-subject" required>
+                                    <SelectTrigger id="practice-subject">
+                                        <SelectValue placeholder="Select a subject" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {subjects.map(subject => (
+                                            <SelectItem key={subject.id} value={subject.id}>{subject.name}</SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
                             </div>
-                            <div>
-                                <RadioGroupItem value="url" id="practice-url-option" className="peer sr-only" />
-                                <Label htmlFor="practice-url-option" className="flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary">
-                                    <Link className="mb-2 h-6 w-6" />
-                                    From URL
-                                </Label>
+                            <div className="space-y-2">
+                                <Label htmlFor="practice-chapter">Chapter</Label>
+                                <Select name="practice-chapter" required>
+                                    <SelectTrigger id="practice-chapter">
+                                        <SelectValue placeholder="Select a chapter" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {chapters.map(chapter => (
+                                            <SelectItem key={chapter.id} value={chapter.id}>{chapter.name} ({chapter.subjectName})</SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
                             </div>
-                        </RadioGroup>
-
-                        {practiceUploadType === 'file' ? (
+                            <div className="space-y-2">
+                                <Label htmlFor="practice-title">Practice Set Title</Label>
+                                <Input id="practice-title" name="practice-title" placeholder="e.g., Algebra Type 1 Practice" required/>
+                            </div>
+                            
                             <div className="space-y-2">
                                 <Label htmlFor="practice-file">CSV File</Label>
-                                <Input id="practice-file" type="file" accept=".csv" />
+                                <Input id="practice-file" name="practice-file" type="file" accept=".csv" required/>
+                                <p className="text-sm text-muted-foreground">URL upload is not supported for practice sets.</p>
                             </div>
-                        ) : (
-                             <div className="space-y-2">
-                                <Label htmlFor="practice-url">CSV URL</Label>
-                                <Input id="practice-url" type="url" placeholder="https://example.com/practice-questions.csv" />
-                            </div>
-                        )}
 
-                        <Button className="w-full">
-                            <FileUp className="mr-2 h-4 w-4" />
-                            Add Practice Set
-                        </Button>
-                    </CardContent>
-                </Card>
+                            <Button type="submit" className="w-full" disabled={isPending}>
+                                {isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FileUp className="mr-2 h-4 w-4" />}
+                                Add Practice Set
+                            </Button>
+                        </CardContent>
+                    </Card>
+                 </form>
             </TabsContent>
 
             <TabsContent value="pyqs" className="px-6">
