@@ -21,7 +21,6 @@ export type AIDoubtSolverInput = z.infer<typeof AIDoubtSolverInputSchema>;
 
 const AIDoubtSolverOutputSchema = z.object({
   explanation: z.string().describe('The AI-generated explanation for the question.'),
-  wouldBenefitFromSuppliedMaterial: z.boolean().describe('Whether the supplied material would benefit the user understanding of the answer to their doubt.').default(false),
 });
 export type AIDoubtSolverOutput = z.infer<typeof AIDoubtSolverOutputSchema>;
 
@@ -50,7 +49,6 @@ const prompt = ai.definePrompt({
   {{/unless}}
 
   Your task is to provide a clear, concise, and helpful explanation to solve the student's doubt.
-  Based on your explanation, also determine if a student would benefit from supplied material related to the topic to deepen their understanding.
 `,
 });
 
