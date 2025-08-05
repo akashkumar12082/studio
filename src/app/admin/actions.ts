@@ -10,19 +10,6 @@ import { headers } from 'next/headers';
 import { firebaseApp } from '@/lib/firebase';
 import { Auth, signInWithCustomToken } from 'firebase/auth';
 
-async function isAuthenticated() {
-    const customToken = headers().get('X-Custom-Token');
-    if (!customToken) return false;
-    try {
-        const auth = getAuth(firebaseApp);
-        await signInWithCustomToken(auth, customToken);
-        return true;
-    } catch (error) {
-        console.error("Error verifying user token:", error);
-        return false;
-    }
-}
-
 
 async function isAdmin() {
     const customToken = headers().get('X-Custom-Token');
@@ -699,7 +686,6 @@ export async function getPracticeSets() {
 }
 
 export async function getPracticeSetQuestions(id: string): Promise<PracticeSet | null> {
-    if (!await isAuthenticated()) return null;
     if (!id) return null;
     try {
         const docRef = doc(db, 'practiceSets', id);
@@ -1001,7 +987,6 @@ export async function getPyqs(): Promise<Record<string, Omit<Pyq, 'questions' | 
 
 
 export async function getQuizQuestions(id: string): Promise<Quiz | null> {
-    if (!await isAuthenticated()) return null;
     if (!id) return null;
     try {
         const docRef = doc(db, 'quizzes', id);
@@ -1018,7 +1003,6 @@ export async function getQuizQuestions(id: string): Promise<Quiz | null> {
 }
 
 export async function getPyqQuestions(id: string): Promise<Pyq | null> {
-    if (!await isAuthenticated()) return null;
     if (!id) return null;
     try {
         const docRef = doc(db, 'pyqs', id);
